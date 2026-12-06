@@ -9,7 +9,12 @@ import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.data.repo.LocalProfileRepository;
+import com.nearo.app.domain.discovery.DiscoverySessionManager;
+import com.nearo.app.domain.discovery.EphemeralIdGenerator;
+import com.nearo.app.domain.discovery.SightingAggregator;
 import com.nearo.app.domain.repo.ProfileRepository;
+import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.transport.ble.BleTransport;
 import com.nearo.app.util.Clock;
 import com.nearo.app.util.Executors;
 import com.nearo.app.util.SystemClock;
@@ -31,6 +36,8 @@ public final class AppContainer {
     @NonNull private final PassphraseManager passphraseManager;
     @NonNull private final LocalSettingsStore settingsStore;
     @NonNull private final LocalProfileRepository profileRepository;
+    @NonNull private final BleTransport bleTransport;
+    @NonNull private final DiscoverySessionManager discoveryManager;
 
     public AppContainer(@NonNull Application application) {
         this.application = Objects.requireNonNull(application, "application must not be null");
@@ -46,6 +53,17 @@ public final class AppContainer {
         this.settingsStore = new LocalSettingsStore(application);
         this.profileRepository = new LocalProfileRepository(
                 application, settingsStore, identityManager, passphraseManager);
+
+        this.bleTransport = new BleTransport(application, executors.ble(), clock);
+        long timeoutMs = settingsStore.getSessionTimeoutMinutes() * 60_000L;
+        this.discoveryManager = new DiscoverySessionManager(
+                bleTransport,
+                executors.msg(),
+                clock,
+                new EphemeralIdGenerator.Secure(),
+                new SightingAggregator(clock),
+                timeoutMs,
+                ProtocolConstants.EPHEMERAL_ID_ROTATION_MS);
     }
 
     @NonNull
@@ -76,5 +94,15 @@ public final class AppContainer {
     @NonNull
     public ProfileRepository getProfileRepository() {
         return profileRepository;
+    }
+
+    @NonNull
+    public BleTransport getBleTransport() {
+        return bleTransport;
+    }
+
+    @NonNull
+    public DiscoverySessionManager getDiscoveryManager() {
+        return discoveryManager;
     }
 }

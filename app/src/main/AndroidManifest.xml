@@ -27,6 +27,11 @@
         android:theme="@style/Theme.Nearo">
 
         <service
+            android:name=".service.NearoForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <service
             android:name=".spike.SpikeBleService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />

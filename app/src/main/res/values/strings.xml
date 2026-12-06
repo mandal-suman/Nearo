@@ -82,4 +82,51 @@
     <string name="home_next_phases_note">Discovery, connection requests, and encrypted chat will appear here in upcoming build phases.</string>
     <string name="action_open_ble_spike">Open BLE Spike (Debug)</string>
     <string name="action_navigate_back">Back</string>
+
+    <!-- Top-level navigation & tabs (uiux.md §9.1) -->
+    <string name="nav_nearby">Nearby</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_connections">Connections</string>
+    <string name="nav_profile_settings">Profile and settings</string>
+
+    <!-- Discovery foreground service notification -->
+    <string name="discovery_notification_channel_name">Nearby discovery</string>
+    <string name="discovery_notification_channel_desc">Shows while Bluetooth discovery or direct links are active.</string>
+    <string name="discovery_notification_scanning">Discovering nearby Nearo users</string>
+    <string name="discovery_notification_discoverable">Discovering and discoverable to nearby Nearo users</string>
+    <string name="action_stop_discovery">Stop</string>
+
+    <!-- Discovery screen (uiux.md §10.4, §16.3) -->
+    <string name="discovery_discoverable_label">Discoverable</string>
+    <string name="discovery_discoverable_on">You\'re discoverable</string>
+    <string name="discovery_discoverable_off">You\'re not discoverable</string>
+    <string name="discovery_state_initial">Discovery is off</string>
+    <string name="discovery_state_initial_body">Start a discovery session to scan for nearby Nearo users over Bluetooth.</string>
+    <string name="discovery_state_scanning">Discovering nearby users</string>
+    <string name="discovery_state_paused">Discovery is paused</string>
+    <string name="discovery_state_paused_body">Your discovery session paused after its timer ended or was paused manually.</string>
+    <string name="discovery_state_empty_title">No Nearo users found nearby</string>
+    <string name="discovery_state_empty_body">Other nearby users appear only while they have Nearo open and discoverable.</string>
+    <string name="discovery_state_failed">Discovery failed to start. Check Bluetooth and try again.</string>
+    <string name="discovery_state_adv_unsupported">This device cannot advertise, so others cannot discover you first. You can still scan nearby users.</string>
+    <string name="discovery_timer_remaining">Session ends in %1$s</string>
+    <string name="discovery_peer_subtitle">Tap to connect in Phase 4</string>
+    <string name="action_start_discovery">Start discovery</string>
+    <string name="action_resume_discovery">Resume discovery</string>
+    <string name="action_pause_discovery">Pause</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Proximity buckets (uiux.md §10.4, §11.2) -->
+    <string name="proximity_near">Near</string>
+    <string name="proximity_medium">Medium</string>
+    <string name="proximity_far">Far</string>
+    <string name="proximity_approx_desc">Approximate proximity: %1$s</string>
+
+    <!-- Chats & Connections placeholders for Phases 4-5 -->
+    <string name="chats_empty_title">No conversations yet</string>
+    <string name="chats_empty_body">Start a conversation after connecting with someone nearby.</string>
+    <string name="connections_empty_title">No connections yet</string>
+    <string name="connections_empty_body">Accepted connections and connection requests will appear here.</string>
+    <string name="settings_title">Profile and settings</string>
 </resources>

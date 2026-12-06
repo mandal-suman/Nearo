@@ -1,4 +1,4 @@
-package com.nearo.app.ui.home;
+package com.nearo.app.ui.settings;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -10,24 +10,25 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.nearo.app.AppContainer;
 import com.nearo.app.BuildConfig;
 import com.nearo.app.NearoApp;
-import com.nearo.app.databinding.FragmentHomePlaceholderBinding;
+import com.nearo.app.databinding.FragmentSettingsBinding;
 import com.nearo.app.domain.model.LocalProfile;
 import com.nearo.app.spike.SpikeActivity;
 import com.nearo.app.ui.common.AvatarCatalog;
 import com.nearo.app.ui.onboarding.OnboardingViewModel;
 
 /**
- * Post-onboarding Phase 2 summary screen displaying the local profile and safety number while
- * Discovery, Connections, and Chat screens are built in Phases 3–5.
+ * Profile and settings screen accessed from the top app bar ({@code uiux.md} §9.1, §10.9,
+ * {@code ui-implementation-map.md} §8 #6).
  */
-public class HomePlaceholderFragment extends Fragment {
+public class SettingsFragment extends Fragment {
 
     @Nullable
-    private FragmentHomePlaceholderBinding binding;
+    private FragmentSettingsBinding binding;
 
     @Nullable
     @Override
@@ -35,7 +36,7 @@ public class HomePlaceholderFragment extends Fragment {
             @NonNull LayoutInflater inflater,
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
-        binding = FragmentHomePlaceholderBinding.inflate(inflater, container, false);
+        binding = FragmentSettingsBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
@@ -45,6 +46,9 @@ public class HomePlaceholderFragment extends Fragment {
         if (binding == null) {
             return;
         }
+
+        binding.toolbar.setNavigationOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigateUp());
 
         AppContainer container = ((NearoApp) requireActivity().getApplication()).getContainer();
         OnboardingViewModel viewModel = new ViewModelProvider(
@@ -69,17 +73,17 @@ public class HomePlaceholderFragment extends Fragment {
                 return;
             }
             LocalProfile profile = summary.profile;
-            binding.homeDisplayName.setText(profile.getDisplayName());
+            binding.settingsDisplayName.setText(profile.getDisplayName());
             if (profile.getBio().isEmpty()) {
-                binding.homeBio.setVisibility(View.GONE);
+                binding.settingsBio.setVisibility(View.GONE);
             } else {
-                binding.homeBio.setVisibility(View.VISIBLE);
-                binding.homeBio.setText(profile.getBio());
+                binding.settingsBio.setVisibility(View.VISIBLE);
+                binding.settingsBio.setText(profile.getBio());
             }
-            binding.homeAvatar.setImageResource(AvatarCatalog.drawableFor(profile.getAvatarId()));
-            binding.homeAvatar.setContentDescription(
+            binding.settingsAvatar.setImageResource(AvatarCatalog.drawableFor(profile.getAvatarId()));
+            binding.settingsAvatar.setContentDescription(
                     getString(AvatarCatalog.descriptionFor(profile.getAvatarId())));
-            binding.homeSafetyNumber.setText(summary.safetyNumber);
+            binding.settingsSafetyNumber.setText(summary.safetyNumber);
         });
 
         viewModel.loadHomeSummary();

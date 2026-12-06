@@ -124,7 +124,7 @@ public class BluetoothStateFragment extends Fragment {
             return;
         }
         NavHostFragment.findNavController(this)
-                .navigate(R.id.action_bluetoothState_to_homePlaceholder);
+                .navigate(R.id.action_bluetoothState_to_discovery);
     }
 
     @Override

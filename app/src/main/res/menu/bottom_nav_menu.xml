@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/discoveryFragment"
+        android:icon="@drawable/ic_near_me"
+        android:title="@string/nav_nearby" />
+    <item
+        android:id="@+id/chatsFragment"
+        android:icon="@drawable/ic_chat_bubble"
+        android:title="@string/nav_chats" />
+    <item
+        android:id="@+id/connectionsFragment"
+        android:icon="@drawable/ic_people"
+        android:title="@string/nav_connections" />
+</menu>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nearo_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="@dimen/space_4">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/chats_empty_title"
+        android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
+        android:textColor="@color/nearo_on_background" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_2"
+        android:text="@string/chats_empty_body"
+        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+        android:textColor="@color/nearo_on_surface_variant" />
+</LinearLayout>

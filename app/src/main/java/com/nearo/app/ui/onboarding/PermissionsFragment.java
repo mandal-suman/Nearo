@@ -140,7 +140,7 @@ public class PermissionsFragment extends Fragment {
         BleCapabilityChecker.Status status = BleCapabilityChecker.check(requireContext());
         if (status == BleCapabilityChecker.Status.READY) {
             NavHostFragment.findNavController(this)
-                    .navigate(R.id.action_permissions_to_homePlaceholder);
+                    .navigate(R.id.action_permissions_to_discovery);
         } else {
             NavHostFragment.findNavController(this)
                     .navigate(R.id.action_permissions_to_bluetoothState);

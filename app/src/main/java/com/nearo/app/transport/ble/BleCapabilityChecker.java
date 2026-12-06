@@ -24,6 +24,9 @@ public final class BleCapabilityChecker {
         ADVERTISING_UNSUPPORTED
     }
 
+    public static final String ACTION_BLUETOOTH_STATE_CHANGED =
+            BluetoothAdapter.ACTION_STATE_CHANGED;
+
     private BleCapabilityChecker() {
     }
 
@@ -71,5 +74,14 @@ public final class BleCapabilityChecker {
     @NonNull
     public static Intent createEnableBluetoothIntent() {
         return new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+    }
+
+    /**
+     * Parses {@link BluetoothAdapter#ACTION_STATE_CHANGED} without exposing {@code android.bluetooth.*}
+     * constants outside {@code transport/ble}.
+     */
+    public static boolean isBluetoothEnabledBroadcast(@NonNull Intent intent) {
+        int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+        return state == BluetoothAdapter.STATE_ON;
     }
 }
