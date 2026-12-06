@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,6 +18,7 @@ import com.nearo.app.crypto.Fingerprint;
 import com.nearo.app.databinding.FragmentQrShowBinding;
 import com.nearo.app.domain.model.LocalProfile;
 import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.ui.common.WindowSecurityHelper;
 import com.nearo.app.util.Outcome;
 
 /**
@@ -86,12 +86,12 @@ public class QrShowFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        WindowSecurityHelper.enableSecureWindow(this);
     }
 
     @Override
     public void onPause() {
-        requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        WindowSecurityHelper.clearSecureWindow(this);
         super.onPause();
     }
 

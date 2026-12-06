@@ -87,6 +87,11 @@
         android:name="com.nearo.app.ui.qr.QrScanFragment"
         android:label="@string/qr_scan_title" />
 
+    <fragment
+        android:id="@+id/conversationFragment"
+        android:name="com.nearo.app.ui.chats.ConversationFragment"
+        android:label="@string/nav_chats" />
+
     <action
         android:id="@+id/action_global_settings"
         app:destination="@id/settingsFragment" />
@@ -102,4 +107,8 @@
     <action
         android:id="@+id/action_global_qrScan"
         app:destination="@id/qrScanFragment" />
+
+    <action
+        android:id="@+id/action_global_conversation"
+        app:destination="@id/conversationFragment" />
 </navigation>

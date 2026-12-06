@@ -182,4 +182,28 @@
     <string name="qr_scan_invalid">That QR code is not a valid Nearo v1 identity code.</string>
     <string name="blocked_key_label">Blocked key %1$s</string>
     <string name="error_connection_failed">Could not establish a secure Bluetooth link. Try again nearby.</string>
+
+    <!-- Encrypted messaging & conversation UI (uiux.md §§10.7-10.8) -->
+    <string name="action_open_chat">Message</string>
+    <string name="chat_status_connected">Connected nearby · End-to-end encrypted</string>
+    <string name="chat_status_disconnected">Not connected nearby · Messages stay Pending until direct connection returns</string>
+    <string name="chat_status_blocked">Contact blocked · Messaging disabled</string>
+    <string name="chat_empty_title">No messages yet</string>
+    <string name="chat_empty_body">Messages sent here stay end-to-end encrypted over direct Bluetooth links.</string>
+    <string name="chat_composer_hint">Message</string>
+    <string name="chat_send_content_desc">Send message</string>
+    <string name="chat_char_count">%1$d / 1000</string>
+    <string name="chat_state_queued">Pending</string>
+    <string name="chat_state_sending">Sending…</string>
+    <string name="chat_state_sent">Sent</string>
+    <string name="chat_state_delivered">Delivered</string>
+    <string name="chat_state_failed">Failed · Tap to retry</string>
+    <string name="chat_menu_contact_details">Contact details</string>
+    <string name="chat_menu_delete_conversation">Delete conversation</string>
+    <string name="chat_confirm_delete_title">Delete conversation?</string>
+    <string name="chat_confirm_delete_body">Permanently deletes all local messages in this conversation on this device.</string>
+    <string name="chat_delete_confirm_action">Delete</string>
+    <string name="chat_preview_empty">No messages yet</string>
+    <string name="chat_unread_count">%1$d</string>
+    <string name="chat_error_not_connected">Not connected nearby. Message remains pending until a direct Bluetooth link returns.</string>
 </resources>

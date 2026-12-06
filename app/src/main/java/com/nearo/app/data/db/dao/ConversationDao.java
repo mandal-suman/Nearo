@@ -19,6 +19,10 @@ public interface ConversationDao {
     @NonNull
     LiveData<List<ConversationEntity>> observeAll();
 
+    @Query("SELECT * FROM conversations ORDER BY last_message_at DESC")
+    @NonNull
+    List<ConversationEntity> getAllSync();
+
     @Query("SELECT * FROM conversations WHERE contact_id = :contactId LIMIT 1")
     @Nullable
     ConversationEntity findByContactId(long contactId);

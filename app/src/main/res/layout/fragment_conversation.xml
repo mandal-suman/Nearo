@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nearo_background"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_background"
+        app:menu="@menu/menu_conversation"
+        app:navigationContentDescription="@string/action_navigate_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:subtitleTextAppearance="@style/TextAppearance.Nearo.Supporting"
+        app:subtitleTextColor="@color/nearo_on_surface_variant"
+        app:titleTextAppearance="@style/TextAppearance.Nearo.SectionHeading"
+        app:titleTextColor="@color/nearo_on_background" />
+
+    <TextView
+        android:id="@+id/conversationConnectionBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_surface_container_low"
+        android:paddingHorizontal="@dimen/space_4"
+        android:paddingVertical="@dimen/space_2"
+        android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+        android:textColor="@color/nearo_on_surface_variant" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stroke_thin"
+        android:background="@color/nearo_outline_variant" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/conversationEmptyContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="@dimen/space_6"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/chat_empty_title"
+                android:textAppearance="@style/TextAppearance.Nearo.ItemTitle"
+                android:textColor="@color/nearo_on_background" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:gravity="center"
+                android:text="@string/chat_empty_body"
+                android:textAppearance="@style/TextAppearance.Nearo.Body"
+                android:textColor="@color/nearo_on_surface_variant" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/messagesRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/space_4"
+            android:paddingVertical="@dimen/space_2" />
+    </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stroke_thin"
+        android:background="@color/nearo_outline_variant" />
+
+    <LinearLayout
+        android:id="@+id/composerContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_surface"
+        android:gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_3"
+        android:paddingVertical="@dimen/space_2">
+
+        <TextView
+            android:id="@+id/composerCharCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginBottom="@dimen/space_1"
+            android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+            android:textColor="@color/nearo_on_surface_variant"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/messageInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@color/nearo_surface_container_low"
+                android:hint="@string/chat_composer_hint"
+                android:imeOptions="actionSend"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLength="1000"
+                android:maxLines="4"
+                android:minHeight="@dimen/touch_target_min"
+                android:paddingHorizontal="@dimen/space_3"
+                android:paddingVertical="@dimen/space_2"
+                android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                android:textColor="@color/nearo_on_surface"
+                android:textColorHint="@color/nearo_on_surface_variant" />
+
+            <ImageButton
+                android:id="@+id/btnSendMessage"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/space_2"
+                android:background="@color/nearo_primary"
+                android:contentDescription="@string/chat_send_content_desc"
+                android:src="@drawable/ic_send" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

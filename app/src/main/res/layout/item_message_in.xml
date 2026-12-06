@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="start"
+    android:orientation="vertical"
+    android:paddingVertical="@dimen/space_1">
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/space_12"
+        app:cardBackgroundColor="@color/nearo_surface_container_low"
+        app:cardElevation="0dp"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Nearo.Large"
+        app:strokeColor="@color/nearo_outline_variant"
+        app:strokeWidth="@dimen/stroke_thin">
+
+        <TextView
+            android:id="@+id/messageBody"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/space_3"
+            android:paddingVertical="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+            android:textColor="@color/nearo_on_surface"
+            android:textIsSelectable="true" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/messageMeta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:paddingHorizontal="@dimen/space_1"
+        android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+        android:textColor="@color/nearo_on_surface_variant" />
+</LinearLayout>

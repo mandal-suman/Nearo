@@ -73,6 +73,15 @@ public final class RoomContactRepository implements ContactRepository {
         executors.db().execute(this::reloadFromDatabaseSync);
     }
 
+    public synchronized void clearCache() {
+        contactsByPubHex.clear();
+        contactsById.clear();
+        blockedPubHexes.clear();
+        initialized = false;
+        activeContactsLive.postValue(Collections.emptyList());
+        blockedKeysLive.postValue(Collections.emptyList());
+    }
+
     @Override
     public boolean isBlocked(@NonNull byte[] publicKey) {
         return blockedPubHexes.contains(Hex.encode(publicKey));

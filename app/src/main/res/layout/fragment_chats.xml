@@ -1,24 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nearo_background"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="@dimen/space_4">
+    android:background="@color/nearo_background">
 
-    <TextView
+    <LinearLayout
+        android:id="@+id/chatsEmptyContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/chats_empty_title"
-        android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
-        android:textColor="@color/nearo_on_background" />
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="@dimen/space_4">
 
-    <TextView
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chats_empty_title"
+            android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
+            android:textColor="@color/nearo_on_background" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:text="@string/chats_empty_body"
+            android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+            android:textColor="@color/nearo_on_surface_variant" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/chatsRecyclerView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_2"
-        android:text="@string/chats_empty_body"
-        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
-        android:textColor="@color/nearo_on_surface_variant" />
-</LinearLayout>
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/space_4"
+        android:paddingVertical="@dimen/space_2"
+        android:visibility="gone" />
+</FrameLayout>

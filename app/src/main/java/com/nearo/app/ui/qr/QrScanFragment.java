@@ -9,7 +9,6 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -32,6 +31,7 @@ import com.nearo.app.R;
 import com.nearo.app.crypto.Fingerprint;
 import com.nearo.app.databinding.FragmentQrScanBinding;
 import com.nearo.app.domain.model.Contact;
+import com.nearo.app.ui.common.WindowSecurityHelper;
 import com.nearo.app.ui.connections.ConnectionsViewModel;
 import com.nearo.app.util.Hex;
 import com.nearo.app.util.NLog;
@@ -114,7 +114,7 @@ public class QrScanFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        WindowSecurityHelper.enableSecureWindow(this);
         if (hasCameraPermission() && cameraProvider == null) {
             startCamera();
         }
@@ -122,7 +122,7 @@ public class QrScanFragment extends Fragment {
 
     @Override
     public void onPause() {
-        requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        WindowSecurityHelper.clearSecureWindow(this);
         super.onPause();
     }
 

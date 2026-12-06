@@ -36,29 +36,31 @@ public final class ConnectionsViewModel extends ViewModel {
             new MutableLiveData<>(Collections.emptyMap());
     private final MutableLiveData<ErrorCode> errorEvent = new MutableLiveData<>();
 
+    private final ConnectionSessionManager.Listener sessionListener =
+            new ConnectionSessionManager.Listener() {
+                @Override
+                public void onPendingRequestsChanged(@NonNull List<PendingRequest> requests) {
+                    pendingRequests.postValue(requests);
+                }
+
+                @Override
+                public void onEstablishedLinksChanged(
+                        @NonNull Map<String, LinkId> establishedByPublicKeyHex) {
+                    establishedLinks.postValue(establishedByPublicKeyHex);
+                }
+
+                @Override
+                public void onConnectionError(@NonNull ErrorCode error) {
+                    errorEvent.postValue(error);
+                }
+            };
+
     public ConnectionsViewModel(
             @NonNull ConnectionSessionManager sessionManager,
             @NonNull ContactRepository contactRepository) {
         this.sessionManager = Objects.requireNonNull(sessionManager);
         this.contactRepository = Objects.requireNonNull(contactRepository);
-
-        sessionManager.setListener(new ConnectionSessionManager.Listener() {
-            @Override
-            public void onPendingRequestsChanged(@NonNull List<PendingRequest> requests) {
-                pendingRequests.postValue(requests);
-            }
-
-            @Override
-            public void onEstablishedLinksChanged(
-                    @NonNull Map<String, LinkId> establishedByPublicKeyHex) {
-                establishedLinks.postValue(establishedByPublicKeyHex);
-            }
-
-            @Override
-            public void onConnectionError(@NonNull ErrorCode error) {
-                errorEvent.postValue(error);
-            }
-        });
+        sessionManager.addListener(sessionListener);
     }
 
     @NonNull
@@ -123,7 +125,7 @@ public final class ConnectionsViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
-        sessionManager.setListener(null);
+        sessionManager.removeListener(sessionListener);
         super.onCleared();
     }
 

@@ -22,6 +22,7 @@ import com.nearo.app.domain.model.Contact;
 import com.nearo.app.domain.model.PendingRequest;
 import com.nearo.app.domain.model.TrustState;
 import com.nearo.app.transport.PeerHandle;
+import com.nearo.app.ui.chats.ConversationFragment;
 import com.nearo.app.ui.common.AvatarCatalog;
 import com.nearo.app.ui.common.TrustBadgeHelper;
 import com.nearo.app.ui.qr.QrScanFragment;
@@ -165,6 +166,20 @@ public class PersonPreviewFragment extends Fragment {
         binding.previewSafetyNumber.setVisibility(View.VISIBLE);
         binding.previewSafetyNumber.setText(contact.getFingerprint());
 
+        if (!contact.isBlocked()) {
+            binding.btnPreviewChat.setVisibility(View.VISIBLE);
+            binding.btnPreviewChat.setOnClickListener(v -> {
+                Bundle args = new Bundle();
+                args.putString(
+                        ConversationFragment.ARG_PEER_PUBLIC_KEY_HEX,
+                        Hex.encode(contact.getPublicKey()));
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_global_conversation, args);
+            });
+        } else {
+            binding.btnPreviewChat.setVisibility(View.GONE);
+        }
+
         binding.btnPreviewPrimary.setVisibility(View.VISIBLE);
         binding.btnPreviewPrimary.setText(R.string.action_verify_qr);
         binding.btnPreviewPrimary.setOnClickListener(v -> {
@@ -206,6 +221,7 @@ public class PersonPreviewFragment extends Fragment {
         binding.previewBio.setVisibility(View.GONE);
         binding.previewTrustBadge.setVisibility(View.GONE);
         binding.previewTrustNote.setVisibility(View.GONE);
+        binding.btnPreviewChat.setVisibility(View.GONE);
         binding.btnPreviewBlock.setVisibility(View.GONE);
         binding.btnPreviewDelete.setVisibility(View.GONE);
 

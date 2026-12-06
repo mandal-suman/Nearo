@@ -14,6 +14,7 @@ import com.nearo.app.messaging.frame.FrameCodec;
 import com.nearo.app.messaging.frame.FramePayloads;
 import com.nearo.app.messaging.frame.FrameType;
 import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.transport.Callback;
 import com.nearo.app.transport.LinkEvent;
 import com.nearo.app.transport.LinkId;
 import com.nearo.app.transport.PeerHandle;
@@ -58,6 +59,11 @@ public final class ConnectionSessionManager {
                 @NonNull LinkId linkId,
                 @NonNull byte[] peerPublicKey,
                 @NonNull Frame frame) {
+        }
+
+        default void onAcceptedLinkReady(
+                @NonNull byte[] peerPublicKey,
+                @NonNull LinkId linkId) {
         }
     }
 
@@ -109,7 +115,7 @@ public final class ConnectionSessionManager {
     private final Map<PeerHandle, PendingRequest> queuedOutgoingByPeer = new LinkedHashMap<>();
     private final Map<String, LinkId> establishedByPubHex = new LinkedHashMap<>();
 
-    @Nullable private Listener listener;
+    private final List<Listener> listeners = new ArrayList<>();
     private int unknownTypeCount = 0;
 
     public ConnectionSessionManager(
@@ -131,10 +137,33 @@ public final class ConnectionSessionManager {
 
     public void setListener(@Nullable Listener listener) {
         msgExecutor.execute(() -> {
-            this.listener = listener;
-            notifyRequestsChanged();
-            notifyLinksChanged();
+            listeners.clear();
+            if (listener != null) {
+                listeners.add(listener);
+                listener.onPendingRequestsChanged(
+                        Collections.unmodifiableList(new ArrayList<>(pendingRequests.values())));
+                listener.onEstablishedLinksChanged(
+                        Collections.unmodifiableMap(new LinkedHashMap<>(establishedByPubHex)));
+            }
         });
+    }
+
+    public void addListener(@NonNull Listener listener) {
+        Objects.requireNonNull(listener);
+        msgExecutor.execute(() -> {
+            if (!listeners.contains(listener)) {
+                listeners.add(listener);
+            }
+            listener.onPendingRequestsChanged(
+                    Collections.unmodifiableList(new ArrayList<>(pendingRequests.values())));
+            listener.onEstablishedLinksChanged(
+                    Collections.unmodifiableMap(new LinkedHashMap<>(establishedByPubHex)));
+        });
+    }
+
+    public void removeListener(@NonNull Listener listener) {
+        Objects.requireNonNull(listener);
+        msgExecutor.execute(() -> listeners.remove(listener));
     }
 
     /**
@@ -252,6 +281,7 @@ public final class ConnectionSessionManager {
                     new FramePayloads.ConnAccept(reqIdBytes));
             sendSealed(runtime, FrameType.CONN_ACCEPT, acceptPayload);
             sendLocalProfile(runtime);
+            notifyAcceptedLinkReady(remotePub, runtime.linkId);
         });
     }
 
@@ -348,6 +378,51 @@ public final class ConnectionSessionManager {
         msgExecutor.execute(() -> handleInboundFrame(linkId, copy));
     }
 
+    /**
+     * Sends an encrypted application frame ({@code MESSAGE} or {@code ACK}) over an active
+     * accepted session with {@code peerPublicKey}.
+     */
+    public void sendEncryptedFrame(
+            @NonNull byte[] peerPublicKey,
+            @NonNull FrameType type,
+            @NonNull byte[] plaintextPayload,
+            @NonNull Callback<Void> callback) {
+        Objects.requireNonNull(peerPublicKey);
+        Objects.requireNonNull(type);
+        Objects.requireNonNull(plaintextPayload);
+        Objects.requireNonNull(callback);
+        byte[] keyCopy = Arrays.copyOf(peerPublicKey, peerPublicKey.length);
+        byte[] payloadCopy = Arrays.copyOf(plaintextPayload, plaintextPayload.length);
+        msgExecutor.execute(() -> {
+            if (contactStore.isBlocked(keyCopy)) {
+                callback.onResult(Outcome.failure(ErrorCode.PEER_BLOCKED, "peer_blocked"));
+                return;
+            }
+            String pubHex = Hex.encode(keyCopy);
+            LinkId linkId = establishedByPubHex.get(pubHex);
+            LinkRuntime runtime = linkId != null ? links.get(linkId) : null;
+            if (runtime == null || runtime.phase != LinkPhase.ESTABLISHED || !runtime.accepted) {
+                callback.onResult(Outcome.failure(ErrorCode.LINK_CLOSED, "no_accepted_link"));
+                return;
+            }
+            sendSealed(runtime, type, payloadCopy, callback);
+        });
+    }
+
+    /**
+     * Returns whether an established, user-accepted encrypted session currently exists for
+     * {@code peerPublicKey}.
+     */
+    public boolean isAcceptedLinkActive(@NonNull byte[] peerPublicKey) {
+        String pubHex = Hex.encode(peerPublicKey);
+        LinkId linkId = establishedByPubHex.get(pubHex);
+        LinkRuntime runtime = linkId != null ? links.get(linkId) : null;
+        return runtime != null
+                && runtime.phase == LinkPhase.ESTABLISHED
+                && runtime.accepted
+                && !contactStore.isBlocked(peerPublicKey);
+    }
+
     public int getUnknownTypeCount() {
         return unknownTypeCount;
     }
@@ -427,11 +502,16 @@ public final class ConnectionSessionManager {
                 return;
             }
             NoiseSession.HandshakeStepResult step = stepOutcome.requireValue();
+            if (step.isComplete()) {
+                if (!enterEstablishedState(runtime)) {
+                    return;
+                }
+            }
             if (step.getOutboundHandshakePayload() != null) {
                 sendUnencryptedHandshake(runtime, step.getOutboundHandshakePayload());
             }
             if (step.isComplete()) {
-                onHandshakeSplit(runtime);
+                onPostHandshakeEstablished(runtime);
             }
             return;
         }
@@ -450,31 +530,46 @@ public final class ConnectionSessionManager {
         dispatchDecryptedFrame(runtime, openOutcome.requireValue());
     }
 
-    private void onHandshakeSplit(@NonNull LinkRuntime runtime) {
+    private boolean enterEstablishedState(@NonNull LinkRuntime runtime) {
         cancelFuture(runtime.handshakeTimeoutFuture);
         runtime.handshakeTimeoutFuture = null;
 
         byte[] remotePub = runtime.noise.getRemotePublicKey();
         if (remotePub == null) {
             closeLink(runtime.linkId);
-            return;
+            return false;
         }
         // Silently drop links from blocked peers after handshake reveals static key.
         if (contactStore.isBlocked(remotePub)) {
             closeLink(runtime.linkId);
-            return;
+            return false;
         }
 
         runtime.phase = LinkPhase.ESTABLISHED;
         runtime.remotePublicKeyHex = Hex.encode(remotePub);
         establishedByPubHex.put(runtime.remotePublicKeyHex, runtime.linkId);
-        resetIdleTimeout(runtime);
-        notifyLinksChanged();
-
         Contact existing = contactStore.findByPublicKey(remotePub);
         if (existing != null && !existing.isBlocked()) {
             runtime.accepted = true;
+        }
+        resetIdleTimeout(runtime);
+        notifyLinksChanged();
+        return true;
+    }
+
+    private void onPostHandshakeEstablished(@NonNull LinkRuntime runtime) {
+        if (runtime.phase != LinkPhase.ESTABLISHED) {
+            return;
+        }
+        byte[] remotePub = runtime.noise.getRemotePublicKey();
+        if (remotePub == null) {
+            closeLink(runtime.linkId);
+            return;
+        }
+
+        if (runtime.accepted) {
             sendLocalProfile(runtime);
+            notifyAcceptedLinkReady(remotePub, runtime.linkId);
         }
 
         PendingRequest queued = queuedOutgoingByPeer.remove(runtime.peerHandle);
@@ -518,8 +613,11 @@ public final class ConnectionSessionManager {
                     return;
                 }
                 byte[] remotePub = runtime.noise.getRemotePublicKey();
-                if (listener != null && remotePub != null) {
-                    listener.onEncryptedAppFrame(runtime.linkId, remotePub, frame);
+                if (remotePub != null && !listeners.isEmpty()) {
+                    byte[] pubCopy = Arrays.copyOf(remotePub, remotePub.length);
+                    for (Listener l : new ArrayList<>(listeners)) {
+                        l.onEncryptedAppFrame(runtime.linkId, pubCopy, frame);
+                    }
                 }
                 break;
             default:
@@ -581,6 +679,9 @@ public final class ConnectionSessionManager {
                     clock.currentTimeMillis());
         }
         sendLocalProfile(runtime);
+        if (remotePub != null) {
+            notifyAcceptedLinkReady(remotePub, runtime.linkId);
+        }
     }
 
     private void handleConnReject(@NonNull LinkRuntime runtime, @NonNull byte[] payload) {
@@ -671,15 +772,31 @@ public final class ConnectionSessionManager {
             @NonNull LinkRuntime runtime,
             @NonNull FrameType type,
             @NonNull byte[] plaintextPayload) {
+        sendSealed(runtime, type, plaintextPayload, null);
+    }
+
+    private void sendSealed(
+            @NonNull LinkRuntime runtime,
+            @NonNull FrameType type,
+            @NonNull byte[] plaintextPayload,
+            @Nullable Callback<Void> callback) {
         Outcome<byte[]> sealed = runtime.noise.sealFrame(type, plaintextPayload);
         if (sealed.isFailure()) {
             closeLink(runtime.linkId);
+            if (callback != null) {
+                callback.onResult(Outcome.failure(
+                        sealed.getError() != null ? sealed.getError() : ErrorCode.CRYPTO_ERROR,
+                        sealed.getMessage()));
+            }
             return;
         }
         resetIdleTimeout(runtime);
         transport.send(runtime.linkId, sealed.requireValue(), result -> {
             if (result.isFailure()) {
                 msgExecutor.execute(() -> closeLink(runtime.linkId));
+            }
+            if (callback != null) {
+                callback.onResult(result);
             }
         });
     }
@@ -743,22 +860,43 @@ public final class ConnectionSessionManager {
     }
 
     private void notifyRequestsChanged() {
-        if (listener != null) {
-            listener.onPendingRequestsChanged(
-                    Collections.unmodifiableList(new ArrayList<>(pendingRequests.values())));
+        if (listeners.isEmpty()) {
+            return;
+        }
+        List<PendingRequest> snapshot =
+                Collections.unmodifiableList(new ArrayList<>(pendingRequests.values()));
+        for (Listener l : new ArrayList<>(listeners)) {
+            l.onPendingRequestsChanged(snapshot);
         }
     }
 
     private void notifyLinksChanged() {
-        if (listener != null) {
-            listener.onEstablishedLinksChanged(
-                    Collections.unmodifiableMap(new LinkedHashMap<>(establishedByPubHex)));
+        if (listeners.isEmpty()) {
+            return;
+        }
+        Map<String, LinkId> snapshot =
+                Collections.unmodifiableMap(new LinkedHashMap<>(establishedByPubHex));
+        for (Listener l : new ArrayList<>(listeners)) {
+            l.onEstablishedLinksChanged(snapshot);
+        }
+    }
+
+    private void notifyAcceptedLinkReady(@NonNull byte[] remotePub, @NonNull LinkId linkId) {
+        if (listeners.isEmpty()) {
+            return;
+        }
+        byte[] pubCopy = Arrays.copyOf(remotePub, remotePub.length);
+        for (Listener l : new ArrayList<>(listeners)) {
+            l.onAcceptedLinkReady(pubCopy, linkId);
         }
     }
 
     private void notifyError(@NonNull ErrorCode error) {
-        if (listener != null) {
-            listener.onConnectionError(error);
+        if (listeners.isEmpty()) {
+            return;
+        }
+        for (Listener l : new ArrayList<>(listeners)) {
+            l.onConnectionError(error);
         }
     }
 

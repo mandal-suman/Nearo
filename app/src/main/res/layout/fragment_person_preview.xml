@@ -140,11 +140,20 @@
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewChat"
+                    style="@style/Widget.Nearo.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_6"
+                    android:text="@string/action_open_chat"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPreviewPrimary"
                     style="@style/Widget.Nearo.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_6" />
+                    android:layout_marginTop="@dimen/space_3" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPreviewSecondary"

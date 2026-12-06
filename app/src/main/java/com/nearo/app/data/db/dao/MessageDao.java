@@ -19,11 +19,26 @@ public interface MessageDao {
     @NonNull
     LiveData<List<MessageEntity>> observeForConversation(long conversationId);
 
+    @Query("SELECT * FROM messages WHERE conversation_id = :conversationId ORDER BY received_at ASC, seq ASC")
+    @NonNull
+    List<MessageEntity> getForConversationSync(long conversationId);
+
+    @Query("SELECT * FROM messages WHERE conversation_id = :conversationId ORDER BY received_at DESC, seq DESC LIMIT 1")
+    @androidx.annotation.Nullable
+    MessageEntity getLatestForConversationSync(long conversationId);
+
+    @Query("SELECT * FROM messages WHERE id = :messageId LIMIT 1")
+    @androidx.annotation.Nullable
+    MessageEntity findByIdSync(@NonNull String messageId);
+
     @Query("SELECT COUNT(*) FROM messages WHERE id = :messageId")
     int countById(@NonNull String messageId);
 
     @Query("SELECT COALESCE(MAX(seq), 0) FROM messages WHERE conversation_id = :conversationId AND direction = 'OUT'")
     long getMaxOutgoingSeq(long conversationId);
+
+    @Query("SELECT COALESCE(MAX(seq), 0) FROM messages WHERE conversation_id = :conversationId AND direction = 'IN'")
+    long getMaxIncomingSeq(long conversationId);
 
     @Query("SELECT * FROM messages WHERE state IN ('QUEUED', 'SENDING') AND next_retry_at <= :nowMs ORDER BY seq ASC")
     @NonNull

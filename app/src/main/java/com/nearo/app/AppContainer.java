@@ -9,14 +9,17 @@ import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.data.repo.LocalProfileRepository;
+import com.nearo.app.data.repo.RoomChatRepository;
 import com.nearo.app.data.repo.RoomContactRepository;
 import com.nearo.app.domain.connections.RequestRateLimiter;
 import com.nearo.app.domain.discovery.DiscoverySessionManager;
 import com.nearo.app.domain.discovery.EphemeralIdGenerator;
 import com.nearo.app.domain.discovery.SightingAggregator;
 import com.nearo.app.domain.model.LocalProfile;
+import com.nearo.app.domain.repo.ChatRepository;
 import com.nearo.app.domain.repo.ContactRepository;
 import com.nearo.app.domain.repo.ProfileRepository;
+import com.nearo.app.messaging.chat.ChatManager;
 import com.nearo.app.messaging.frame.FramePayloads;
 import com.nearo.app.messaging.frame.ProtocolConstants;
 import com.nearo.app.messaging.session.ConnectionSessionManager;
@@ -48,9 +51,11 @@ public final class AppContainer {
     @NonNull private final LocalSettingsStore settingsStore;
     @NonNull private final LocalProfileRepository profileRepository;
     @NonNull private final RoomContactRepository contactRepository;
+    @NonNull private final RoomChatRepository chatRepository;
     @NonNull private final BleTransport bleTransport;
     @NonNull private final DiscoverySessionManager discoveryManager;
     @NonNull private final ConnectionSessionManager sessionManager;
+    @NonNull private final ChatManager chatManager;
 
     public AppContainer(@NonNull Application application) {
         this.application = Objects.requireNonNull(application, "application must not be null");
@@ -67,6 +72,7 @@ public final class AppContainer {
         this.profileRepository = new LocalProfileRepository(
                 application, settingsStore, identityManager, passphraseManager);
         this.contactRepository = new RoomContactRepository(profileRepository, executors);
+        this.chatRepository = new RoomChatRepository(profileRepository, contactRepository, executors);
 
         this.bleTransport = new BleTransport(application, executors.ble(), clock);
         long timeoutMs = settingsStore.getSessionTimeoutMinutes() * 60_000L;
@@ -91,6 +97,12 @@ public final class AppContainer {
                     return new FramePayloads.Profile(name, p.getAvatarId(), p.getBio());
                 },
                 new RequestRateLimiter(clock));
+        this.chatManager = new ChatManager(
+                sessionManager,
+                contactRepository,
+                chatRepository,
+                executors.msg(),
+                clock);
 
         // Route discovery sightings/states to DiscoverySessionManager and links/frames to ConnectionSessionManager.
         this.bleTransport.setListener(new Transport.Listener() {
@@ -152,6 +164,11 @@ public final class AppContainer {
     }
 
     @NonNull
+    public ChatRepository getChatRepository() {
+        return chatRepository;
+    }
+
+    @NonNull
     public BleTransport getBleTransport() {
         return bleTransport;
     }
@@ -164,5 +181,19 @@ public final class AppContainer {
     @NonNull
     public ConnectionSessionManager getSessionManager() {
         return sessionManager;
+    }
+
+    @NonNull
+    public ChatManager getChatManager() {
+        return chatManager;
+    }
+
+    /**
+     * Deletes all local data (keys, preferences, encrypted database) and clears repository caches.
+     */
+    public void resetAllLocalData() {
+        profileRepository.deleteAllLocalData();
+        contactRepository.clearCache();
+        chatRepository.clearCache();
     }
 }

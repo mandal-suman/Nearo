@@ -26,6 +26,7 @@ public class DiscoveryScreenTest {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         NearoApp app = (NearoApp) ctx.getApplicationContext();
         app.getContainer().getDiscoveryManager().stopSession();
+        app.getContainer().resetAllLocalData();
         app.getContainer().getSettingsStore().setDiscoverable(false);
         app.getContainer().getProfileRepository().saveProfile("Tester", 0, "Bio", true);
     }
