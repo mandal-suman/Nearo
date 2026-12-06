@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.4.0--alpha-171717?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.5.0--alpha-171717?style=flat-square" />
   <img alt="Status" src="https://img.shields.io/badge/status-active%20development-171717?style=flat-square" />
   <img alt="Android API" src="https://img.shields.io/badge/Android-API%2031%2B%20(target%2037)-171717?style=flat-square&logo=android&logoColor=white" />
   <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
@@ -20,7 +20,7 @@
 </p>
 
 > [!NOTE]
-> **Active development (`v0.4.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted local storage, framing, onboarding, BLE discovery, GATT transport, Noise `XX` handshakes, consent requests, blocklists, and offline QR verification are implemented; live 2-phone hardware verification and encrypted 1:1 messaging are next.
+> **Active development (`v0.5.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted storage, framing, onboarding, BLE discovery, GATT transport, Noise `XX` handshakes, consent requests, blocklists, offline QR verification, and encrypted 1:1 messaging with `ACK`s are implemented; persisted outbox auto-retry/reconnect, hardening, and live multi-phone hardware verification remain.
 
 **Nearo** is an accountless, internet-free Android application written in Java for discovering nearby people and messaging directly device-to-device over **Bluetooth Low Energy (BLE)**—with no phone numbers, emails, servers, analytics, or location permissions.
 
@@ -41,9 +41,9 @@
 ```text
 UI (XML Views, Material 3, ViewBinding, Single-Activity Navigation, ViewModel + LiveData)
   │
-Domain (LocalProfile, DiscoverySessionManager, SightingAggregator, RequestRateLimiter, ContactRepository)
+Domain (LocalProfile, DiscoverySessionManager, SightingAggregator, RequestRateLimiter, ContactRepository, ChatRepository)
   │
-Messaging / Session & Framing (ConnectionSessionManager, NoiseSession, FrameCodec, Fragmenter, Reassembler)
+Messaging / Chat, Session & Framing (ChatManager, ReplayWindow, ConnectionSessionManager, NoiseSession, FrameCodec, Fragmenter, Reassembler)
   │
 Transport Interface (Transport.java)  ◀── FakeTransport (deterministic fault injection)
   │
@@ -58,12 +58,12 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 |---|---|
 | `NearoApp`, `AppContainer`, `MainActivity` | Application singleton DI container and single-Activity 3-tab navigation host (`Nearby`, `Chats`, `Connections`) |
 | `crypto/` | `KeyStoreHelper`, `IdentityManager` (X25519), `PassphraseManager`, `Fingerprint` (40-digit safety numbers & QR payload codec) |
-| `data/` | Room entities/DAOs, `AppDatabase` (SQLCipher-backed, exported schema `1.json`), `LocalSettingsStore`, `LocalProfileRepository`, `RoomContactRepository` |
-| `domain/` | Immutable models (`Contact`, `Conversation`, `Message`, `LocalProfile`, `NearbyPeer`, `PendingRequest`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard`, `RequestRateLimiter`, `ContactRepository` |
-| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler`) and `session/` (`NoiseSession`, `ConnectionSessionManager`, `ContactStore`) |
+| `data/` | Room entities/DAOs, `AppDatabase` (SQLCipher-backed, exported schema `1.json`), `LocalSettingsStore`, `LocalProfileRepository`, `RoomContactRepository`, `RoomChatRepository` |
+| `domain/` | Immutable models (`Contact`, `Conversation`, `ConversationPreview`, `Message`, `LocalProfile`, `NearbyPeer`, `PendingRequest`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard`, `RequestRateLimiter`, `ContactRepository`, `ChatRepository` |
+| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler`), `session/` (`NoiseSession`, `ConnectionSessionManager`, `ContactStore`), and `chat/` (`ChatManager`, `ReplayWindow`, `MessageStore`) |
 | `transport/` | `Transport` interface, `FakeTransport` (loss/duplication/reorder/disconnect simulation), and `ble/` (`BleAdvertiser`, `BleScanner`, `GattServer`, `GattClient`, `GattOpQueue`, `BleApiAdapter`, `BleTransport`, `AdvertPayloadCodec`, `BleCapabilityChecker`) |
 | `service/` | `NearoForegroundService` (`connectedDevice` foreground service, Android 14+ permission guard, Bluetooth power-state handling) |
-| `ui/` | Monochrome M3 onboarding, `DiscoveryFragment`, `ChatsFragment`, `ConnectionsFragment`, `PersonPreviewFragment`, `QrShowFragment` / `QrScanFragment`, `SettingsFragment`, and `TrustBadgeHelper` |
+| `ui/` | Monochrome M3 onboarding, `DiscoveryFragment`, `ChatsFragment`, `ConversationFragment`, `ConnectionsFragment`, `PersonPreviewFragment`, `QrShowFragment` / `QrScanFragment`, `SettingsFragment`, `TrustBadgeHelper`, `WindowSecurityHelper` |
 | `util/` | Named single-thread executors (`nearo-ble`, `nearo-msg`, `nearo-db`), `Outcome`/`ErrorCode`, debug-only `NLog`, `Clock`, `Sanitizer`, `Hex` |
 | `spike/` | Debug-only BLE feasibility test harness (`SpikeActivity`, `SpikeBleService`, `GattOpQueue`, `BleApiAdapter`) |
 
@@ -85,16 +85,17 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 
 ## Development Status
 
-- **Implemented & tested (`v0.4.0-alpha`):**
+- **Implemented & tested (`v0.5.0-alpha`):**
   - Core DI, threading model, `Outcome`/`ErrorCode`, `Sanitizer`, and manifest/logging audit scripts
   - Application framing, MTU-aware fragmentation, bounded reassembly, and `FakeTransport`
   - Keystore-wrapped X25519 identity, 40-digit safety numbers, `NoiseSession` (`Noise_XX_25519_ChaChaPoly_BLAKE2s`), and Room + SQLCipher storage
   - Adaptive launcher icons, light/dark wordmark branding, monochrome Material 3 onboarding, 3-tab navigation, and BLE discovery with rotating ephemeral IDs
-  - Bidirectional BLE GATT transport (`GattServer`, `GattClient`, `GattOpQueue`), `ConnectionSessionManager`, `RequestRateLimiter`, `ConnectionsFragment`, `PersonPreviewFragment`, blocklists, and offline QR verification (`54/54` JVM unit tests, `6/6` instrumented tests on Samsung `SM-A376E`)
+  - Bidirectional BLE GATT transport (`GattServer`, `GattClient`, `GattOpQueue`), `ConnectionSessionManager`, `RequestRateLimiter`, `ConnectionsFragment`, `PersonPreviewFragment`, blocklists, and offline QR verification
+  - Encrypted 1:1 messaging (`ChatManager`, `ReplayWindow`, `RoomChatRepository`, `ChatsFragment`, `ConversationFragment` with `FLAG_SECURE`, `MESSAGE`/`ACK` frames, delivery state tracking, and permanent conversation deletion — `62/62` JVM unit tests, `7/7` instrumented tests on Samsung `SM-A376E`)
 - **Remaining:**
-  - Multi-device BLE discovery & live 2-phone GATT Noise `XX` handshake verification
-  - Encrypted 1:1 messaging, delivery acknowledgements, and persisted outbox retries
-  - Security hardening (chat `FLAG_SECURE`, full wipe UX, release signing) and field testing
+  - Persisted outbox retry/backoff policy and automatic flush on reconnect
+  - Multi-device BLE discovery & live 2-phone GATT Noise `XX` + messaging hardware verification
+  - Security hardening (edit profile, wipe UX, `adb` backup verification, release signing) and field testing
 
 ---
 
@@ -123,4 +124,4 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 
 - **Branches:** `main` (latest verified milestone), `feat/<scope>`, `spike/<scope>`, `fix/<scope>`
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
-- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`, `v0.4.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`, `v0.4.0-alpha`, `v0.5.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)

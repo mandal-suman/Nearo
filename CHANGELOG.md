@@ -2,6 +2,14 @@
 
 All notable milestone versions for Nearo are documented here and tagged in Git.
 
+## [v0.5.0-alpha] - 2026-12-06
+
+### Added
+- Encrypted 1:1 messaging layer (`ChatManager`, `ReplayWindow`, `MessageStore`, `ChatRepository`, `RoomChatRepository`, `ConversationPreview`) supporting Noise-sealed `MESSAGE` and `ACK` frames over accepted links, 64-entry per-sender sliding sequence replay window, duplicate ID rejection, inbound text sanitization, monotonic `QUEUED → SENDING → SENT → DELIVERED | FAILED` state machine, manual retry, and chronological stream-preserving message sorting.
+- `ConnectionSessionManager` multi-listener API (`addListener`/`removeListener`), `sendEncryptedFrame`, `isAcceptedLinkActive`, and pre-transmit Noise split readiness ordering.
+- Monochrome Material 3 Chats & Conversation UI (`ChatsFragment`, `ConversationListAdapter`, `ConversationFragment`, `MessageAdapter`, `ChatViewModel`, `WindowSecurityHelper`, `PersonPreviewFragment` `"Message"` entry point) with `FLAG_SECURE` on conversations, restrained live/offline status banner, 1000-char composer, and permanent conversation deletion.
+- Verified with `62/62` JVM unit tests (`ReplayWindowTest`, `ChatManagerFakeTransportTest` covering round-trip ACK, offline queue, wire duplicate, ACK loss + retry, mid-send disconnect, out-of-order sequences, and replay rejection), `7/7` instrumented tests on Samsung `SM-A376E` (Android 17, `ChatFlowTest` + full suite), `lint` (`0` errors, `69` warnings), `assembleDebug`, `assembleRelease`, `tools/audit-manifest.sh` (`PASS`, 8 allowed entries), and `tools/check-logging.sh` (`PASS`).
+
 ## [v0.4.0-alpha] - 2026-12-06
 
 ### Added
