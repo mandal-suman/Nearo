@@ -12,8 +12,8 @@ android {
         applicationId = "com.nearo.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1-spike"
+        versionCode = 3
+        versionName = "0.3.0-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

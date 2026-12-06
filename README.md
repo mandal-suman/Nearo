@@ -1,50 +1,125 @@
-# Nearo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/src/main/res/drawable-night-nodpi/nearo_logo.png" />
+    <source media="(prefers-color-scheme: light)" srcset="app/src/main/res/drawable-nodpi/nearo_logo.png" />
+    <img alt="Nearo" src="app/src/main/res/drawable-nodpi/nearo_logo.png" width="240" />
+  </picture>
+</p>
 
-> **Connect with people around you.**
+<p align="center">
+  <strong>Connect with people around you.</strong>
+</p>
 
-![Status](https://img.shields.io/badge/status-under%20development-171717?style=flat-square)
-![Platform](https://img.shields.io/badge/Android-API%2031%2B-171717?style=flat-square&logo=android&logoColor=white)
-![Language](https://img.shields.io/badge/Java-17-171717?style=flat-square)
-![Transport](https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white)
-![Privacy](https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square)
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.3.0--alpha-171717?style=flat-square" />
+  <img alt="Status" src="https://img.shields.io/badge/status-active%20development-171717?style=flat-square" />
+  <img alt="Android API" src="https://img.shields.io/badge/Android-API%2031%2B%20(target%2037)-171717?style=flat-square&logo=android&logoColor=white" />
+  <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
+  <img alt="Transport" src="https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white" />
+  <img alt="Network and Location" src="https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square" />
+</p>
 
 > [!NOTE]
-> **Active development:** Nearo is in early development and not ready for production use yet. Core setup and tooling are in place; BLE transport, encryption, and UI are actively being built.
+> **Active development (`v0.3.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted local storage, framing, onboarding, and BLE discovery are implemented; GATT Noise `XX` handshakes, consent requests, and encrypted messaging are next.
 
-Nearo is an accountless, internet-free Android messaging app for discovering nearby people and chatting directly device-to-device over Bluetooth Low Energy (BLE) — with no phone numbers, emails, servers, or location tracking.
+**Nearo** is an accountless, internet-free Android application written in Java for discovering nearby people and messaging directly device-to-device over **Bluetooth Low Energy (BLE)**—with no phone numbers, emails, servers, analytics, or location permissions.
 
-<details>
-<summary><strong>How it works</strong></summary>
+---
 
-1. **Discover** nearby Nearo users over BLE using rotating ephemeral identifiers (discoverability off by default).
-2. **Connect** with mutual consent before any profile details are shared, with optional in-person QR/safety-number verification.
-3. **Communicate** directly over encrypted BLE GATT sessions with no internet or central servers.
+## Core Design & Privacy Guarantees
 
-</details>
+- **Zero internet & zero accounts:** No `android.permission.INTERNET` in the merged release manifest, verified by [tools/audit-manifest.sh](tools/audit-manifest.sh).
+- **Zero location permissions:** Targets Android 12+ (`minSdk 31`) using `BLUETOOTH_SCAN` with `neverForLocation` alongside `BLUETOOTH_ADVERTISE` and `BLUETOOTH_CONNECT`.
+- **Private BLE discovery:** Advertisements carry only the Nearo service UUID, protocol version byte (`0x01`), and an 8-byte random ephemeral ID rotated every 15 minutes and per session. Discoverability is **off by default**, and strangers appear in-memory only with opaque session labels (`Nearby user #N`) and coarse proximity (`Near`, `Medium`, `Far`).
+- **Protected local identity & storage:** Long-term X25519 keys and the random SQLCipher database passphrase are wrapped in Android Keystore (`AES-256-GCM`). Auto-backup and device-transfer extraction are disabled (`allowBackup="false"`).
+- **Monochrome Material 3 UI:** Custom monochrome design system (`#FAFAFA` / `#171717` light, `#101010` / `#F4F4F4` dark) with adaptive light/dark branding and zero dynamic wallpaper overrides.
 
-<details>
-<summary><strong>Stack &amp; privacy choices</strong></summary>
+---
 
-| Area | Choice |
+## Architecture
+
+```text
+UI (XML Views, Material 3, ViewBinding, Single-Activity Navigation, ViewModel + LiveData)
+  │
+Domain (LocalProfile, DiscoverySessionManager, SightingAggregator, ScanThrottleGuard)
+  │
+Messaging / Framing (FrameCodec, FramePayloads, Fragmenter, Reassembler)
+  │
+Transport Interface (Transport.java)  ◀── FakeTransport (deterministic fault injection)
+  │
+BLE Stack (BleTransport, BleAdvertiser, BleScanner, BleCapabilityChecker, NearoForegroundService)
+  │
+Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room + SQLCipher)
+```
+
+### Key Packages (`app/src/main/java/com/nearo/app/`)
+
+| Package | Responsibility |
 |---|---|
-| Language &amp; UI | Java 17, XML Views, Material Components (M3), ViewBinding |
-| Android target | Min SDK 31 (Android 12+ BLE permissions without location) |
-| Transport | Direct Bluetooth Low Energy (BLE) GATT |
-| Security (planned) | Noise Protocol (`XX`), Keystore-wrapped local storage (SQLCipher) |
-| Network | Zero `INTERNET` permission, zero analytics/cloud SDKs |
+| `NearoApp`, `AppContainer`, `MainActivity` | Application singleton DI container and single-Activity 3-tab navigation host (`Nearby`, `Chats`, `Connections`) |
+| `crypto/` | `KeyStoreHelper`, `IdentityManager` (X25519), `PassphraseManager`, `Fingerprint` (40-digit safety numbers & QR payload codec) |
+| `data/` | Room entities/DAOs, `AppDatabase` (SQLCipher-backed, exported schema `1.json`), `LocalSettingsStore`, `LocalProfileRepository` |
+| `domain/` | Immutable models (`Contact`, `Conversation`, `Message`, `LocalProfile`, `NearbyPeer`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard` |
+| `messaging/frame/` | Wire constants (`ProtocolConstants`), `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler` (4096 B max frame) |
+| `transport/` | `Transport` interface, `FakeTransport` (loss/duplication/reorder/disconnect simulation), and `ble/` (`BleAdvertiser`, `BleScanner`, `BleTransport`, `AdvertPayloadCodec`, `BleCapabilityChecker`) |
+| `service/` | `NearoForegroundService` (`connectedDevice` foreground service, Android 14+ permission guard, Bluetooth power-state handling) |
+| `ui/` | Monochrome M3 onboarding (`OnboardingWelcomeFragment`, `ProfileSetupFragment`, `PermissionsFragment`, `BluetoothStateFragment`), `DiscoveryFragment`, `ChatsFragment`, `ConnectionsFragment`, `SettingsFragment` |
+| `util/` | Named single-thread executors (`nearo-ble`, `nearo-msg`, `nearo-db`), `Outcome`/`ErrorCode`, debug-only `NLog`, `Clock`, `Sanitizer`, `Hex` |
+| `spike/` | Debug-only BLE feasibility test harness (`SpikeActivity`, `SpikeBleService`, `GattOpQueue`, `BleApiAdapter`) |
 
-</details>
+---
 
-<details>
-<summary><strong>Build &amp; local checks</strong></summary>
+## Technology Stack
+
+| Area | Choice | Notes |
+|---|---|---|
+| Language & Build | Java 17, Gradle 9.6, AGP 9.5.3 | Version catalog in `gradle/libs.versions.toml` |
+| Android SDK | `minSdk 31`, `compileSdk 37`, `targetSdk 37` | Java-only app & test code |
+| UI & Navigation | XML Views, Material Components `1.12.0`, ViewBinding, Navigation `2.8.9`, Lifecycle `2.8.7` | Single-Activity + `NavHostFragment` |
+| Crypto | `org.signal.forks:noise-java:0.1.1` (MIT) + Android Keystore | `Noise_XX_25519_ChaChaPoly_BLAKE2s`, X25519 static keys |
+| Persistence | AndroidX Room `2.8.5` (Apache-2.0) + `net.zetetic:sqlcipher-android:4.21.0` (BSD-3-Clause) | Off-main-thread queries; Keystore-wrapped random passphrase |
+| Testing | JUnit `4.13.2`, AndroidX Test, Espresso `3.7.0` | Deterministic `Clock` + `FakeTransport` + randomized codec/reassembler fuzzing |
+
+---
+
+## Development Status
+
+- **Implemented & tested (`v0.3.0-alpha`):**
+  - Core DI, threading model, `Outcome`/`ErrorCode`, `Sanitizer`, and manifest/logging audit scripts
+  - Application framing, MTU-aware fragmentation, bounded reassembly, and `FakeTransport`
+  - Keystore-wrapped X25519 identity, 40-digit safety numbers, Noise `XX` handshake verification, and Room + SQLCipher storage
+  - Adaptive launcher icons, light/dark wordmark branding, monochrome Material 3 onboarding, 3-tab navigation, and BLE discovery with rotating ephemeral IDs
+- **Remaining:**
+  - Multi-device BLE discovery matrix & 2-rotation advertisement sniff verification
+  - GATT link state machine, Noise `XX` session establishment, consent requests, and QR verification
+  - Encrypted 1:1 messaging, delivery acknowledgements, and persisted outbox retries
+  - Security hardening (`FLAG_SECURE`, delete-all-data UI, release signing) and field testing
+
+---
+
+## Build & Verification
 
 ```bash
-./gradlew assembleDebug
+# Unit tests (JVM: framing, fuzzing, FakeTransport, crypto/Noise XX, discovery aggregation)
 ./gradlew testDebugUnitTest
+
+# Instrumented tests (Keystore, SQLCipher, Onboarding, Discovery UI; requires device/emulator)
+./gradlew connectedDebugAndroidTest
+
+# Static checks & builds
 ./gradlew lint
+./gradlew assembleDebug
 ./gradlew assembleRelease
+
+# Security & hygiene audits
 ./tools/audit-manifest.sh app/build/outputs/apk/release/app-release-unsigned.apk
 ./tools/check-logging.sh
 ```
 
-</details>
+---
+
+## Git Workflow
+
+- **Branches:** `main` (latest verified milestone), `feat/<scope>`, `spike/<scope>`, `fix/<scope>`
+- **Commits:** Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
+- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
