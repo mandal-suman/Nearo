@@ -4,10 +4,17 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 
+import com.nearo.app.crypto.IdentityManager;
+import com.nearo.app.crypto.KeyStoreHelper;
+import com.nearo.app.crypto.PassphraseManager;
+import com.nearo.app.data.prefs.LocalSettingsStore;
+import com.nearo.app.data.repo.LocalProfileRepository;
+import com.nearo.app.domain.repo.ProfileRepository;
 import com.nearo.app.util.Clock;
 import com.nearo.app.util.Executors;
 import com.nearo.app.util.SystemClock;
 
+import java.io.File;
 import java.util.Objects;
 
 /**
@@ -16,17 +23,29 @@ import java.util.Objects;
  */
 public final class AppContainer {
 
-    @NonNull
-    private final Application application;
-    @NonNull
-    private final Executors executors;
-    @NonNull
-    private final Clock clock;
+    @NonNull private final Application application;
+    @NonNull private final Executors executors;
+    @NonNull private final Clock clock;
+    @NonNull private final KeyStoreHelper keyStoreHelper;
+    @NonNull private final IdentityManager identityManager;
+    @NonNull private final PassphraseManager passphraseManager;
+    @NonNull private final LocalSettingsStore settingsStore;
+    @NonNull private final LocalProfileRepository profileRepository;
 
     public AppContainer(@NonNull Application application) {
         this.application = Objects.requireNonNull(application, "application must not be null");
         this.executors = new Executors();
         this.clock = new SystemClock();
+        this.keyStoreHelper = new KeyStoreHelper();
+
+        File filesDir = application.getFilesDir();
+        this.identityManager = new IdentityManager(
+                new File(filesDir, "identity.key.enc"), keyStoreHelper);
+        this.passphraseManager = new PassphraseManager(
+                new File(filesDir, "db_key.enc"), keyStoreHelper);
+        this.settingsStore = new LocalSettingsStore(application);
+        this.profileRepository = new LocalProfileRepository(
+                application, settingsStore, identityManager, passphraseManager);
     }
 
     @NonNull
@@ -42,5 +61,20 @@ public final class AppContainer {
     @NonNull
     public Clock getClock() {
         return clock;
+    }
+
+    @NonNull
+    public IdentityManager getIdentityManager() {
+        return identityManager;
+    }
+
+    @NonNull
+    public LocalSettingsStore getSettingsStore() {
+        return settingsStore;
+    }
+
+    @NonNull
+    public ProfileRepository getProfileRepository() {
+        return profileRepository;
     }
 }

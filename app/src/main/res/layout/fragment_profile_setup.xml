@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nearo_background"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_background"
+        app:navigationContentDescription="@string/action_navigate_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/profile_setup_title"
+        app:titleTextAppearance="@style/TextAppearance.Nearo.SectionHeading"
+        app:titleTextColor="@color/nearo_on_background" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_4"
+            android:paddingBottom="@dimen/space_6">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxWidth="@dimen/max_content_width"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:text="@string/profile_setup_subtitle"
+                    android:textAppearance="@style/TextAppearance.Nearo.Body"
+                    android:textColor="@color/nearo_on_surface_variant" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/displayNameLayout"
+                    style="@style/Widget.Nearo.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_5"
+                    android:hint="@string/profile_display_name_label"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="24"
+                    app:helperText="@string/profile_display_name_helper">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/displayNameInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLength="32"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_5"
+                    android:text="@string/profile_avatar_label"
+                    android:textAppearance="@style/TextAppearance.Nearo.Label"
+                    android:textColor="@color/nearo_on_surface" />
+
+                <LinearLayout
+                    android:id="@+id/avatarRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:gravity="start"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/avatar0"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginEnd="@dimen/space_2"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_0"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_0" />
+
+                    <ImageButton
+                        android:id="@+id/avatar1"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginEnd="@dimen/space_2"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_1"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_1" />
+
+                    <ImageButton
+                        android:id="@+id/avatar2"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginEnd="@dimen/space_2"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_2"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_2" />
+
+                    <ImageButton
+                        android:id="@+id/avatar3"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginEnd="@dimen/space_2"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_3"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_3" />
+
+                    <ImageButton
+                        android:id="@+id/avatar4"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginEnd="@dimen/space_2"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_4"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_4" />
+
+                    <ImageButton
+                        android:id="@+id/avatar5"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:background="@drawable/bg_avatar_option"
+                        android:contentDescription="@string/avatar_desc_5"
+                        android:padding="@dimen/space_1"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_avatar_5" />
+                </LinearLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/bioLayout"
+                    style="@style/Widget.Nearo.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_5"
+                    android:hint="@string/profile_bio_label"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="140"
+                    app:helperText="@string/profile_bio_helper">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/bioInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:maxLength="160"
+                        android:minLines="2"
+                        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/profileErrorText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:background="@color/nearo_error_container"
+                    android:padding="@dimen/space_3"
+                    android:textAppearance="@style/TextAppearance.Nearo.Body"
+                    android:textColor="@color/nearo_on_error_container"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSaveProfile"
+                    style="@style/Widget.Nearo.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_6"
+                    android:text="@string/action_save_profile" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

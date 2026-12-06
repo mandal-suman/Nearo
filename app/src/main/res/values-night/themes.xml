@@ -1,7 +1,55 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
     <style name="Base.Theme.Nearo" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="android:colorBackground">@color/nearo_background</item>
+        <item name="colorSurface">@color/nearo_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/nearo_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/nearo_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/nearo_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/nearo_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/nearo_surface_container_highest</item>
+
+        <item name="colorOnBackground">@color/nearo_on_background</item>
+        <item name="colorOnSurface">@color/nearo_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/nearo_on_surface_variant</item>
+
+        <item name="colorOutline">@color/nearo_outline</item>
+        <item name="colorOutlineVariant">@color/nearo_outline_variant</item>
+
+        <item name="colorPrimary">@color/nearo_primary</item>
+        <item name="colorOnPrimary">@color/nearo_on_primary</item>
+        <item name="colorPrimaryContainer">@color/nearo_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/nearo_on_primary_container</item>
+
+        <item name="colorSecondary">@color/nearo_secondary</item>
+        <item name="colorOnSecondary">@color/nearo_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/nearo_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/nearo_on_secondary_container</item>
+
+        <item name="colorSurfaceInverse">@color/nearo_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/nearo_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/nearo_inverse_primary</item>
+
+        <item name="colorError">@color/nearo_error</item>
+        <item name="colorOnError">@color/nearo_on_error</item>
+        <item name="colorErrorContainer">@color/nearo_error_container</item>
+        <item name="colorOnErrorContainer">@color/nearo_on_error_container</item>
+
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Nearo.Display</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Nearo.ScreenHeading</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Nearo.SectionHeading</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Nearo.ItemTitle</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Nearo.BodyProminent</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Nearo.Body</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Nearo.Supporting</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Nearo.Label</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Nearo.SmallLabel</item>
+
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Nearo.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Nearo.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Nearo.Large</item>
     </style>
 </resources>

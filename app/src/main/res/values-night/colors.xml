@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nearo monochrome dark palette (uiux.md §4.3, §4.4) -->
+    <color name="nearo_background">#101010</color>
+    <color name="nearo_surface">#141414</color>
+    <color name="nearo_surface_container_lowest">#0C0C0C</color>
+    <color name="nearo_surface_container_low">#181818</color>
+    <color name="nearo_surface_container">#1D1D1D</color>
+    <color name="nearo_surface_container_high">#252525</color>
+    <color name="nearo_surface_container_highest">#303030</color>
+
+    <color name="nearo_on_background">#F4F4F4</color>
+    <color name="nearo_on_surface">#F4F4F4</color>
+    <color name="nearo_on_surface_variant">#B7B7B7</color>
+
+    <color name="nearo_outline">#8A8A8A</color>
+    <color name="nearo_outline_variant">#414141</color>
+
+    <color name="nearo_primary">#F4F4F4</color>
+    <color name="nearo_on_primary">#111111</color>
+    <color name="nearo_primary_container">#303030</color>
+    <color name="nearo_on_primary_container">#F4F4F4</color>
+
+    <color name="nearo_secondary">#C2C2C2</color>
+    <color name="nearo_on_secondary">#171717</color>
+    <color name="nearo_secondary_container">#292929</color>
+    <color name="nearo_on_secondary_container">#EAEAEA</color>
+
+    <color name="nearo_inverse_surface">#EAEAEA</color>
+    <color name="nearo_inverse_on_surface">#202020</color>
+    <color name="nearo_inverse_primary">#303030</color>
+
+    <color name="nearo_error">#F2B8B5</color>
+    <color name="nearo_on_error">#601410</color>
+    <color name="nearo_error_container">#8C1D18</color>
+    <color name="nearo_on_error_container">#F9DEDC</color>
+
+    <color name="ic_launcher_background">#000000</color>
+</resources>

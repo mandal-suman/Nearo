@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing scale (uiux.md §7.2: 4dp base) -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_5">20dp</dimen>
+    <dimen name="space_6">24dp</dimen>
+    <dimen name="space_8">32dp</dimen>
+    <dimen name="space_10">40dp</dimen>
+    <dimen name="space_12">48dp</dimen>
+
+    <!-- Corner radii (uiux.md §7.1) -->
+    <dimen name="shape_none">0dp</dimen>
+    <dimen name="shape_extra_small">4dp</dimen>
+    <dimen name="shape_small">8dp</dimen>
+    <dimen name="shape_medium">12dp</dimen>
+    <dimen name="shape_large">16dp</dimen>
+    <dimen name="shape_extra_large">24dp</dimen>
+
+    <!-- Component sizes (uiux.md §14.1, §17) -->
+    <dimen name="icon_small">20dp</dimen>
+    <dimen name="icon_default">24dp</dimen>
+    <dimen name="icon_large">40dp</dimen>
+    <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="avatar_small">32dp</dimen>
+    <dimen name="avatar_default">40dp</dimen>
+    <dimen name="avatar_large">64dp</dimen>
+    <dimen name="max_content_width">560dp</dimen>
+    <dimen name="logo_wordmark_width">160dp</dimen>
+    <dimen name="stroke_thin">1dp</dimen>
+    <dimen name="stroke_selected">2dp</dimen>
+</resources>

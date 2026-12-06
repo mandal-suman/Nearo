@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Nearo</string>
+
+    <!-- Phase 1 spike strings (retained for SpikeActivity) -->
     <string name="spike_channel_name">Nearo BLE Spike</string>
     <string name="spike_title">Nearo Phase 1 BLE Spike</string>
     <string name="spike_grant_permissions">Grant BLE Permissions</string>
@@ -19,4 +21,65 @@
     <string name="spike_clear_log">Clear Log</string>
     <string name="spike_copy_log">Copy Log</string>
     <string name="spike_log_copied">Spike log copied</string>
+
+    <!-- Onboarding: Welcome (uiux.md §10.1, project.md §5A.A) -->
+    <string name="onboarding_tagline">Connect with people around you.</string>
+    <string name="onboarding_explanation">Nearo lets you discover nearby Nearo users and exchange direct messages over Bluetooth without an account, phone number, or internet connection.</string>
+    <string name="onboarding_bluetooth_caveat">Bluetooth must be turned on, and the other person must also have Nearo nearby.</string>
+    <string name="onboarding_identity_warning_title">Local identity only</string>
+    <string name="onboarding_identity_warning_body">Your cryptographic identity and messages are stored only on this phone. Uninstalling Nearo or clearing app data permanently erases them with no recovery.</string>
+    <string name="action_get_started">Get started</string>
+
+    <!-- Onboarding: Profile setup (uiux.md §10.2, §13.1) -->
+    <string name="profile_setup_title">Create your local profile</string>
+    <string name="profile_setup_subtitle">Your profile stays on this device and is shared only with people whose connection request you accept.</string>
+    <string name="profile_display_name_label">Display name</string>
+    <string name="profile_display_name_helper">Required, up to 24 characters</string>
+    <string name="profile_avatar_label">Avatar (optional)</string>
+    <string name="profile_bio_label">Short bio (optional)</string>
+    <string name="profile_bio_helper">Up to 140 characters</string>
+    <string name="profile_error_name_required">Enter a display name to continue.</string>
+    <string name="profile_error_save_failed">Could not save your profile and local identity. Try again.</string>
+    <string name="action_save_profile">Save profile</string>
+    <string name="avatar_desc_0">Minimal person avatar</string>
+    <string name="avatar_desc_1">Diamond geometric avatar</string>
+    <string name="avatar_desc_2">Ring geometric avatar</string>
+    <string name="avatar_desc_3">Hexagon geometric avatar</string>
+    <string name="avatar_desc_4">Grid geometric avatar</string>
+    <string name="avatar_desc_5">Triangle geometric avatar</string>
+
+    <!-- Onboarding: Permissions (uiux.md §10.3) -->
+    <string name="permissions_title">Allow Bluetooth access</string>
+    <string name="permissions_body">Nearo needs Bluetooth permissions to scan for nearby Nearo users, make you discoverable when you choose, and connect directly between phones. No location permission is requested.</string>
+    <string name="permissions_notifications_note">Notification access lets Android show the active connection notification when discovery is running.</string>
+    <string name="permissions_denied_once">Bluetooth permissions were not granted. Without them, Nearo cannot discover nearby users or open direct Bluetooth links.</string>
+    <string name="permissions_denied_permanently">Bluetooth access was turned off in system permissions. Open Android settings to allow Nearby devices for Nearo.</string>
+    <string name="action_continue_permissions">Continue to permissions</string>
+    <string name="action_open_app_settings">Open settings</string>
+    <string name="action_continue_without_bluetooth">Continue anyway</string>
+
+    <!-- Setup / Bluetooth state (uiux.md §10.4, §11.1, ui-implementation-map.md §8 #12) -->
+    <string name="bt_state_title">Bluetooth setup</string>
+    <string name="bt_state_unsupported_title">Bluetooth Low Energy unavailable</string>
+    <string name="bt_state_unsupported_body">This device does not support Bluetooth Low Energy, so Nearo cannot discover or message nearby phones here.</string>
+    <string name="bt_state_disabled_title">Turn on Bluetooth</string>
+    <string name="bt_state_disabled_body">Bluetooth is currently off. Turn on Bluetooth to discover nearby users and establish direct links.</string>
+    <string name="bt_state_permission_title">Allow Bluetooth access</string>
+    <string name="bt_state_permission_body">Nearo does not have Bluetooth permission yet. Grant Bluetooth access to scan and connect.</string>
+    <string name="bt_state_adv_unsupported_title">Scan-only discovery on this device</string>
+    <string name="bt_state_adv_unsupported_body">This device cannot advertise over Bluetooth Low Energy. You can still scan for nearby users and send connection requests, though others cannot discover you first.</string>
+    <string name="bt_state_ready_title">Bluetooth is ready</string>
+    <string name="bt_state_ready_body">Your local identity and Bluetooth permissions are ready.</string>
+    <string name="action_enable_bluetooth">Enable Bluetooth</string>
+    <string name="action_open_bt_settings">Open Bluetooth settings</string>
+    <string name="action_check_again">Check again</string>
+    <string name="action_continue">Continue</string>
+
+    <!-- Phase 2 post-onboarding summary screen -->
+    <string name="home_placeholder_title">Local identity ready</string>
+    <string name="home_safety_number_label">Your safety number</string>
+    <string name="home_safety_number_note">Share or verify this number in person to confirm your cryptographic identity.</string>
+    <string name="home_next_phases_note">Discovery, connection requests, and encrypted chat will appear here in upcoming build phases.</string>
+    <string name="action_open_ble_spike">Open BLE Spike (Debug)</string>
+    <string name="action_navigate_back">Back</string>
 </resources>
