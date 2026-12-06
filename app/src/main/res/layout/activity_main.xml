@@ -125,11 +125,11 @@
                 android:text="@string/spike_send_1kb" />
 
             <Button
-                android:id="@+id/btnRunCycles"
+                android:id="@+id/btnSend4Kb"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/spike_run_100_cycles" />
+                android:text="@string/spike_send_4kb" />
         </LinearLayout>
 
         <LinearLayout
@@ -139,12 +139,34 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btnStopCycles"
+                android:id="@+id/btnRunCycles"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
+                android:text="@string/spike_run_100_cycles" />
+
+            <Button
+                android:id="@+id/btnStopCycles"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:text="@string/spike_stop_cycles" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnCopyLog"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="@string/spike_copy_log" />
 
             <Button
                 android:id="@+id/btnClearLog"

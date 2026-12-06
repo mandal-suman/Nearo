@@ -1,6 +1,8 @@
 package com.nearo.app;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.widget.ArrayAdapter;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -140,6 +143,10 @@ public class MainActivity extends AppCompatActivity {
             if (spikeService != null) spikeService.sendTest1KbFrame();
         });
 
+        binding.btnSend4Kb.setOnClickListener(v -> {
+            if (spikeService != null) spikeService.sendTest4KbFrame();
+        });
+
         binding.btnRunCycles.setOnClickListener(v -> {
             if (spikeService != null) {
                 spikeService.startHundredCycles(binding.peerSpinner.getSelectedItemPosition());
@@ -149,6 +156,8 @@ public class MainActivity extends AppCompatActivity {
         binding.btnStopCycles.setOnClickListener(v -> {
             if (spikeService != null) spikeService.stopCycles();
         });
+
+        binding.btnCopyLog.setOnClickListener(v -> copySpikeLog());
 
         binding.btnClearLog.setOnClickListener(v -> {
             if (spikeService != null) spikeService.clearLog();
@@ -185,6 +194,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void copySpikeLog() {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || binding == null) {
+            return;
+        }
+        String text = binding.statusText.getText() + "\n\n" + binding.logView.getText();
+        clipboard.setPrimaryClip(ClipData.newPlainText("Nearo Spike Log", text));
+        Toast.makeText(this, R.string.spike_log_copied, Toast.LENGTH_SHORT).show();
+    }
+
     private void renderState(@NonNull SpikeState state) {
         if (binding == null) {
             return;
@@ -193,7 +212,8 @@ public class MainActivity extends AppCompatActivity {
                 + " BT_ON=" + state.bluetoothEnabled
                 + " MultiAdv=" + state.multiAdvertiseSupported
                 + "\nLink=" + state.linkState
-                + " MTU=" + state.negotiatedMtu
+                + " ClientMTU=" + state.clientMtu
+                + " ServerMTU=" + state.serverMtu
                 + " Err133=" + state.error133Count
                 + "\nCycles: " + state.cycleSummary;
         binding.statusText.setText(summary);

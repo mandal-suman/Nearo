@@ -77,6 +77,7 @@ public class SpikeBleService extends Service {
     private static final long OP_TIMEOUT_MS = 5_000L;
     private static final long CONNECT_TIMEOUT_MS = 10_000L;
     private static final int TEST_FRAME_BYTES = 1024;
+    private static final int LARGE_FRAME_BYTES = SpikeProtocol.MAX_FRAME_BYTES;
     private static final int TARGET_CYCLES = 100;
 
     public final class LocalBinder extends Binder {
@@ -106,7 +107,8 @@ public class SpikeBleService extends Service {
     private boolean scanning = false;
     private long scanStartedMonoMs = 0L;
     private String linkState = "IDLE";
-    private int negotiatedMtu = SpikeProtocol.DEFAULT_ATT_MTU;
+    private int clientMtu = SpikeProtocol.DEFAULT_ATT_MTU;
+    private int serverMtu = SpikeProtocol.DEFAULT_ATT_MTU;
     private int error133Count = 0;
 
     @Nullable private AdvertiseCallback advertiseCallback;
@@ -130,7 +132,8 @@ public class SpikeBleService extends Service {
     @Nullable private ScheduledFuture<?> connectTimeoutFuture;
     @Nullable private ScheduledFuture<?> retryFuture;
 
-    // Automated 100-cycle M0 harness state
+    // Automated 100-cycle M0 harness state & manual RTT tracking
+    private final SpikeStats cycleStats = new SpikeStats();
     private boolean cycleRunning = false;
     private int cycleTotal = 0;
     private int cycleSuccess = 0;
@@ -138,6 +141,9 @@ public class SpikeBleService extends Service {
     private int activeCycleSeq = 0;
     private long cycleStartMonoMs = 0L;
     private boolean awaitingCycleEcho = false;
+    private int pendingManualSeq = -1;
+    private int pendingManualSize = 0;
+    private long pendingManualStartMonoMs = 0L;
 
     @Override
     public void onCreate() {
@@ -293,18 +299,31 @@ public class SpikeBleService extends Service {
             stopCyclesInternal();
             closeClientGattInternal();
             linkState = "IDLE";
-            negotiatedMtu = SpikeProtocol.DEFAULT_ATT_MTU;
+            clientMtu = SpikeProtocol.DEFAULT_ATT_MTU;
             appendLog("Disconnected & closed GATT");
             publishState();
         });
     }
 
     public void sendTest1KbFrame() {
-        executors.ble().execute(() -> {
-            int seq = clientFrameCounter++;
-            byte[] payload = SpikeProtocol.buildTestPayload(seq, TEST_FRAME_BYTES);
-            sendClientPayloadInternal(payload, seq);
-        });
+        executors.ble().execute(() -> sendManualFrameInternal(TEST_FRAME_BYTES));
+    }
+
+    public void sendTest4KbFrame() {
+        executors.ble().execute(() -> sendManualFrameInternal(LARGE_FRAME_BYTES));
+    }
+
+    private void sendManualFrameInternal(int sizeBytes) {
+        if (activeGatt == null || clientRxChar == null || !"READY".equals(linkState)) {
+            appendLog("Cannot send: link not READY (state=" + linkState + ")");
+            return;
+        }
+        int seq = clientFrameCounter++;
+        pendingManualSeq = seq;
+        pendingManualSize = sizeBytes;
+        pendingManualStartMonoMs = clock.monotonicMillis();
+        byte[] payload = SpikeProtocol.buildTestPayload(seq, sizeBytes);
+        sendClientPayloadInternal(payload, seq);
     }
 
     public void startHundredCycles(int peerIndex) {
@@ -314,11 +333,15 @@ public class SpikeBleService extends Service {
                 appendLog("Select a discovered peer before starting 100 cycles");
                 return;
             }
+            cycleStats.reset();
             cycleRunning = true;
             cycleTotal = 0;
             cycleSuccess = 0;
             cycleFailures = 0;
             targetDevice = list.get(peerIndex);
+            if (subscribedCentral != null) {
+                appendLog("Note: peer connected to local server; disconnect peer for clean ACL cycles");
+            }
             appendLog("Starting 100-cycle connect/1KB/disconnect test");
             startNextCycleInternal();
         });
@@ -326,7 +349,11 @@ public class SpikeBleService extends Service {
 
     public void stopCycles() {
         executors.ble().execute(() -> {
+            boolean wasRunning = cycleRunning;
             stopCyclesInternal();
+            if (wasRunning && cycleTotal > 0) {
+                logCycleSummary("STOPPED");
+            }
             publishState();
         });
     }
@@ -493,8 +520,10 @@ public class SpikeBleService extends Service {
                 appendLog("Server link state=" + newState + " status=" + status);
                 if (newState == BluetoothProfile.STATE_DISCONNECTED && device.equals(subscribedCentral)) {
                     subscribedCentral = null;
+                    serverMtu = SpikeProtocol.DEFAULT_ATT_MTU;
                     serverNotifyQueue.clear();
                     serverReassembler.clear();
+                    publishState();
                 }
             });
         }
@@ -502,7 +531,7 @@ public class SpikeBleService extends Service {
         @Override
         public void onMtuChanged(BluetoothDevice device, int mtu) {
             executors.ble().execute(() -> {
-                negotiatedMtu = mtu;
+                serverMtu = mtu;
                 appendLog("Server MTU changed: " + mtu);
                 publishState();
             });
@@ -558,7 +587,7 @@ public class SpikeBleService extends Service {
                 }
                 byte[] assembled = serverReassembler.onFragment(value);
                 if (assembled != null) {
-                    boolean valid = SpikeProtocol.isValidTestPayload(assembled, TEST_FRAME_BYTES);
+                    boolean valid = SpikeProtocol.isValidTestPayload(assembled);
                     appendLog("Server RX complete (" + assembled.length + "B, valid=" + valid + ")");
                     if (valid && subscribedCentral != null && serverTxChar != null && gattServer != null) {
                         echoBackViaServer(subscribedCentral, assembled);
@@ -583,7 +612,7 @@ public class SpikeBleService extends Service {
             return;
         }
         int frameId = serverFrameCounter++;
-        List<byte[]> fragments = SpikeFragmenter.fragment(frameId, payload, negotiatedMtu);
+        List<byte[]> fragments = SpikeFragmenter.fragment(frameId, payload, serverMtu);
         for (int i = 0; i < fragments.size(); i++) {
             final byte[] frag = fragments.get(i);
             final String opName = "serverNotify(" + (i + 1) + "/" + fragments.size() + ")";
@@ -719,7 +748,7 @@ public class SpikeBleService extends Service {
         closeClientGattInternal();
         targetDevice = device;
         linkState = "CONNECTING";
-        negotiatedMtu = SpikeProtocol.DEFAULT_ATT_MTU;
+        clientMtu = SpikeProtocol.DEFAULT_ATT_MTU;
         publishState();
 
         cancelConnectTimeout();
@@ -759,6 +788,9 @@ public class SpikeBleService extends Service {
                 }
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     appendLog("Client GATT error status=" + status + " newState=" + newState);
+                    if (cycleRunning) {
+                        cycleStats.recordStatus(status);
+                    }
                     if (status == 133) {
                         error133Count++;
                         handleError133();
@@ -862,7 +894,7 @@ public class SpikeBleService extends Service {
                 if (gatt != activeGatt) {
                     return;
                 }
-                negotiatedMtu = mtu;
+                clientMtu = mtu;
                 appendLog("Negotiated MTU=" + mtu + " status=" + status);
                 enableTxNotificationsInternal(gatt);
             });
@@ -887,7 +919,7 @@ public class SpikeBleService extends Service {
                     return;
                 }
                 linkState = "READY";
-                appendLog("Link READY (MTU=" + negotiatedMtu + ")");
+                appendLog("Link READY (MTU=" + clientMtu + ")");
                 publishState();
                 if (cycleRunning && !awaitingCycleEcho) {
                     awaitingCycleEcho = true;
@@ -967,7 +999,7 @@ public class SpikeBleService extends Service {
             return;
         }
         int frameId = sequence & 0xFF;
-        List<byte[]> fragments = SpikeFragmenter.fragment(frameId, payload, negotiatedMtu);
+        List<byte[]> fragments = SpikeFragmenter.fragment(frameId, payload, clientMtu);
         for (int i = 0; i < fragments.size(); i++) {
             final byte[] frag = fragments.get(i);
             final String opName = "txFrag(" + (i + 1) + "/" + fragments.size() + ")";
@@ -998,13 +1030,14 @@ public class SpikeBleService extends Service {
         if (assembled == null) {
             return;
         }
-        boolean valid = SpikeProtocol.isValidTestPayload(assembled, TEST_FRAME_BYTES);
-        appendLog("Client echo received (" + assembled.length + "B, valid=" + valid + ")");
+        boolean valid = SpikeProtocol.isValidTestPayload(assembled);
         if (cycleRunning && awaitingCycleEcho) {
+            appendLog("Client echo received (" + assembled.length + "B, valid=" + valid + ")");
             awaitingCycleEcho = false;
-            if (valid) {
+            if (valid && assembled.length == TEST_FRAME_BYTES) {
                 cycleSuccess++;
                 long elapsed = clock.monotonicMillis() - cycleStartMonoMs;
+                cycleStats.recordLatency(elapsed);
                 appendLog("Cycle " + cycleTotal + "/" + TARGET_CYCLES + " PASS (" + elapsed + " ms)");
                 closeClientGattInternal();
                 linkState = "IDLE";
@@ -1012,6 +1045,14 @@ public class SpikeBleService extends Service {
             } else {
                 handleCycleFailure("corrupted echo payload");
             }
+        } else if (pendingManualSeq != -1
+                && assembled.length == pendingManualSize
+                && SpikeProtocol.extractSequence(assembled) == pendingManualSeq) {
+            long rtt = Math.max(0L, clock.monotonicMillis() - pendingManualStartMonoMs);
+            pendingManualSeq = -1;
+            appendLog("Client echo received (" + assembled.length + "B, valid=" + valid + ", rtt=" + rtt + " ms)");
+        } else {
+            appendLog("Client echo received (" + assembled.length + "B, valid=" + valid + ")");
         }
     }
 
@@ -1044,7 +1085,7 @@ public class SpikeBleService extends Service {
         }
         if (cycleTotal >= TARGET_CYCLES) {
             cycleRunning = false;
-            appendLog("100-cycle suite DONE: success=" + cycleSuccess + " fail=" + cycleFailures);
+            logCycleSummary("DONE");
             publishState();
             return;
         }
@@ -1071,6 +1112,14 @@ public class SpikeBleService extends Service {
         closeClientGattInternal();
         linkState = "IDLE";
         scheduleNextCycle();
+    }
+
+    private void logCycleSummary(@NonNull String statusLabel) {
+        int pct = cycleTotal > 0 ? Math.round((cycleSuccess * 100f) / cycleTotal) : 0;
+        appendLog("100-cycle " + statusLabel + ": ok=" + cycleSuccess + "/" + cycleTotal
+                + " (" + pct + "%), fail=" + cycleFailures
+                + ", med=" + cycleStats.medianMs() + "ms, p95=" + cycleStats.p95Ms()
+                + "ms, statuses=" + cycleStats.formatStatusCounts());
     }
 
     private void stopCyclesInternal() {
@@ -1145,10 +1194,14 @@ public class SpikeBleService extends Service {
         for (String line : logBuffer) {
             logs.append(line).append('\n');
         }
+        String statsTail = cycleStats.sampleCount() > 0
+                ? ", med=" + cycleStats.medianMs() + "ms, p95=" + cycleStats.p95Ms() + "ms"
+                : "";
         String cycleSummary = cycleRunning
-                ? "Running " + cycleTotal + "/" + TARGET_CYCLES + " (ok=" + cycleSuccess + ", fail=" + cycleFailures + ")"
+                ? "Running " + cycleTotal + "/" + TARGET_CYCLES
+                        + " (ok=" + cycleSuccess + ", fail=" + cycleFailures + statsTail + ")"
                 : (cycleTotal > 0
-                        ? "Done " + cycleTotal + " (ok=" + cycleSuccess + ", fail=" + cycleFailures + ")"
+                        ? "Done " + cycleTotal + " (ok=" + cycleSuccess + ", fail=" + cycleFailures + statsTail + ")"
                         : "Idle");
 
         stateLiveData.postValue(new SpikeState(
@@ -1158,7 +1211,8 @@ public class SpikeBleService extends Service {
                 advertising,
                 scanning,
                 linkState,
-                negotiatedMtu,
+                clientMtu,
+                serverMtu,
                 error133Count,
                 cycleSummary,
                 new ArrayList<>(peerSnapshots.values()),

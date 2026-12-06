@@ -40,7 +40,8 @@ public final class SpikeState {
     public final boolean advertising;
     public final boolean scanning;
     @NonNull public final String linkState;
-    public final int negotiatedMtu;
+    public final int clientMtu;
+    public final int serverMtu;
     public final int error133Count;
     @NonNull public final String cycleSummary;
     @NonNull public final List<DiscoveredPeer> peers;
@@ -53,7 +54,8 @@ public final class SpikeState {
             boolean advertising,
             boolean scanning,
             @NonNull String linkState,
-            int negotiatedMtu,
+            int clientMtu,
+            int serverMtu,
             int error133Count,
             @NonNull String cycleSummary,
             @NonNull List<DiscoveredPeer> peers,
@@ -64,7 +66,8 @@ public final class SpikeState {
         this.advertising = advertising;
         this.scanning = scanning;
         this.linkState = linkState;
-        this.negotiatedMtu = negotiatedMtu;
+        this.clientMtu = clientMtu;
+        this.serverMtu = serverMtu;
         this.error133Count = error133Count;
         this.cycleSummary = cycleSummary;
         this.peers = Collections.unmodifiableList(peers);
@@ -80,6 +83,7 @@ public final class SpikeState {
                 false,
                 false,
                 "IDLE",
+                SpikeProtocol.DEFAULT_ATT_MTU,
                 SpikeProtocol.DEFAULT_ATT_MTU,
                 0,
                 "Idle",

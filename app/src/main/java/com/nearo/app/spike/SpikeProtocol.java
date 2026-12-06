@@ -99,6 +99,17 @@ public final class SpikeProtocol {
         return buf.array();
     }
 
+    public static boolean isValidTestPayload(@Nullable byte[] payload) {
+        if (payload == null || payload.length < 4 || payload.length > MAX_FRAME_BYTES) {
+            return false;
+        }
+        return isValidTestPayload(payload, payload.length);
+    }
+
+    public static int extractSequence(@NonNull byte[] payload) {
+        return ByteBuffer.wrap(payload, 0, 4).getInt();
+    }
+
     public static boolean isValidTestPayload(@Nullable byte[] payload, int expectedSizeBytes) {
         if (payload == null || payload.length != expectedSizeBytes || payload.length < 4) {
             return false;

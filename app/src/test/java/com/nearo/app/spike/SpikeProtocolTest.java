@@ -36,12 +36,18 @@ public class SpikeProtocolTest {
     }
 
     @Test
-    public void testPayload_buildsAndValidates1KbFrame() {
-        byte[] payload = SpikeProtocol.buildTestPayload(7, 1024);
-        assertTrue(SpikeProtocol.isValidTestPayload(payload, 1024));
+    public void testPayload_buildsAndValidates1KbAnd4KbFrames() {
+        byte[] payload1k = SpikeProtocol.buildTestPayload(7, 1024);
+        assertTrue(SpikeProtocol.isValidTestPayload(payload1k, 1024));
+        assertTrue(SpikeProtocol.isValidTestPayload(payload1k));
 
-        byte[] corrupted = payload.clone();
+        byte[] payload4k = SpikeProtocol.buildTestPayload(99, SpikeProtocol.MAX_FRAME_BYTES);
+        assertTrue(SpikeProtocol.isValidTestPayload(payload4k, SpikeProtocol.MAX_FRAME_BYTES));
+        assertTrue(SpikeProtocol.isValidTestPayload(payload4k));
+
+        byte[] corrupted = payload1k.clone();
         corrupted[512] ^= 0x01;
         assertFalse(SpikeProtocol.isValidTestPayload(corrupted, 1024));
+        assertFalse(SpikeProtocol.isValidTestPayload(corrupted));
     }
 }
