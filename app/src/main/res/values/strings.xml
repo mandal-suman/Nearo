@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Nearo</string>
+    <string name="spike_channel_name">Nearo BLE Spike</string>
+    <string name="spike_title">Nearo Phase 1 BLE Spike</string>
+    <string name="spike_grant_permissions">Grant BLE Permissions</string>
+    <string name="spike_layout_option_a">Advert: Option A (Service Data)</string>
+    <string name="spike_layout_option_b">Advert: Option B (UUID + ScanResp)</string>
+    <string name="spike_write_with_resp">RX Write: With Response</string>
+    <string name="spike_start_advertise">Start Advertise</string>
+    <string name="spike_stop_advertise">Stop Advertise</string>
+    <string name="spike_start_scan">Start Scan</string>
+    <string name="spike_stop_scan">Stop Scan</string>
+    <string name="spike_connect">Connect</string>
+    <string name="spike_disconnect">Disconnect</string>
+    <string name="spike_send_1kb">Send 1 KB</string>
+    <string name="spike_run_100_cycles">Run 100 Cycles</string>
+    <string name="spike_stop_cycles">Stop Cycles</string>
+    <string name="spike_clear_log">Clear Log</string>
 </resources>
