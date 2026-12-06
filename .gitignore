@@ -20,3 +20,5 @@ local.properties
 *.p12
 *.pfx
 keystore.properties
+/13.png
+/14.png
