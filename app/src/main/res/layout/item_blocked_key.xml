@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target_min"
+    android:orientation="horizontal"
+    android:paddingVertical="@dimen/space_2">
+
+    <TextView
+        android:id="@+id/blockedKeyText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="monospace"
+        android:textAppearance="@style/TextAppearance.Nearo.Body"
+        android:textColor="@color/nearo_on_surface_variant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnUnblock"
+        style="@style/Widget.Nearo.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/action_unblock" />
+</LinearLayout>

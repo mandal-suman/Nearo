@@ -105,6 +105,14 @@
                     android:textColor="@color/nearo_on_surface_variant" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnShowQr"
+                    style="@style/Widget.Nearo.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_5"
+                    android:text="@string/action_show_my_qr" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenSpike"
                     style="@style/Widget.Nearo.Button.Secondary"
                     android:layout_width="match_parent"

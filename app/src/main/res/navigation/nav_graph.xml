@@ -72,7 +72,34 @@
         android:name="com.nearo.app.ui.settings.SettingsFragment"
         android:label="@string/settings_title" />
 
+    <fragment
+        android:id="@+id/personPreviewFragment"
+        android:name="com.nearo.app.ui.connections.PersonPreviewFragment"
+        android:label="@string/preview_title_nearby" />
+
+    <fragment
+        android:id="@+id/qrShowFragment"
+        android:name="com.nearo.app.ui.qr.QrShowFragment"
+        android:label="@string/qr_show_title" />
+
+    <fragment
+        android:id="@+id/qrScanFragment"
+        android:name="com.nearo.app.ui.qr.QrScanFragment"
+        android:label="@string/qr_scan_title" />
+
     <action
         android:id="@+id/action_global_settings"
         app:destination="@id/settingsFragment" />
+
+    <action
+        android:id="@+id/action_global_personPreview"
+        app:destination="@id/personPreviewFragment" />
+
+    <action
+        android:id="@+id/action_global_qrShow"
+        app:destination="@id/qrShowFragment" />
+
+    <action
+        android:id="@+id/action_global_qrScan"
+        app:destination="@id/qrScanFragment" />
 </navigation>

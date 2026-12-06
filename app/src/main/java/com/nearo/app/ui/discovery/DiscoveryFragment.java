@@ -16,9 +16,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.nearo.app.AppContainer;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
@@ -26,6 +26,7 @@ import com.nearo.app.databinding.FragmentDiscoveryBinding;
 import com.nearo.app.domain.discovery.DiscoverySessionState;
 import com.nearo.app.service.NearoForegroundService;
 import com.nearo.app.transport.ble.BleCapabilityChecker;
+import com.nearo.app.ui.connections.PersonPreviewFragment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,10 +81,12 @@ public class DiscoveryFragment extends Fragment {
                 .get(DiscoveryViewModel.class);
 
         peerAdapter = new NearbyPeerAdapter(peer -> {
-            if (binding != null) {
-                Snackbar.make(binding.getRoot(), R.string.discovery_peer_subtitle, Snackbar.LENGTH_SHORT)
-                        .show();
-            }
+            Bundle args = new Bundle();
+            args.putString(PersonPreviewFragment.ARG_PEER_HANDLE, peer.getHandle().getId());
+            args.putString(PersonPreviewFragment.ARG_OPAQUE_LABEL, peer.getOpaqueLabel());
+            args.putString(PersonPreviewFragment.ARG_PROXIMITY, peer.getProximity().name());
+            NavHostFragment.findNavController(this).navigate(
+                    R.id.action_global_personPreview, args);
         });
         binding.nearbyRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.nearbyRecyclerView.setAdapter(peerAdapter);

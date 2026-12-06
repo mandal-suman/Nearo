@@ -21,6 +21,10 @@ public interface ContactDao {
     @NonNull
     LiveData<List<ContactEntity>> observeActiveContacts();
 
+    @Query("SELECT * FROM contacts ORDER BY last_connected_at DESC, created_at DESC")
+    @NonNull
+    List<ContactEntity> getAllSync();
+
     @Query("SELECT * FROM contacts WHERE id = :id LIMIT 1")
     @Nullable
     ContactEntity findById(long id);

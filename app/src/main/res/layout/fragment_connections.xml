@@ -1,24 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/nearo_background"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="@dimen/space_4">
+    android:fillViewport="true">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/connections_empty_title"
-        android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
-        android:textColor="@color/nearo_on_background" />
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_4"
+        android:paddingBottom="@dimen/space_6">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_2"
-        android:text="@string/connections_empty_body"
-        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
-        android:textColor="@color/nearo_on_surface_variant" />
-</LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShowMyQr"
+                style="@style/Widget.Nearo.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_2"
+                android:layout_weight="1"
+                android:text="@string/action_show_my_qr" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanQr"
+                style="@style/Widget.Nearo.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/action_scan_qr" />
+        </LinearLayout>
+
+        <!-- Empty state -->
+        <LinearLayout
+            android:id="@+id/connectionsEmptyState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/connections_empty_title"
+                android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
+                android:textColor="@color/nearo_on_background" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/connections_empty_body"
+                android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                android:textColor="@color/nearo_on_surface_variant" />
+        </LinearLayout>
+
+        <!-- Incoming requests -->
+        <TextView
+            android:id="@+id/incomingHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:text="@string/connections_section_incoming"
+            android:textAppearance="@style/TextAppearance.Nearo.SectionHeading"
+            android:textColor="@color/nearo_on_background"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/incomingRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+        <!-- Outgoing requests -->
+        <TextView
+            android:id="@+id/outgoingHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:text="@string/connections_section_outgoing"
+            android:textAppearance="@style/TextAppearance.Nearo.SectionHeading"
+            android:textColor="@color/nearo_on_background"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/outgoingRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+        <!-- Accepted connections -->
+        <TextView
+            android:id="@+id/acceptedHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:text="@string/connections_section_accepted"
+            android:textAppearance="@style/TextAppearance.Nearo.SectionHeading"
+            android:textColor="@color/nearo_on_background"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/acceptedRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+        <!-- Blocked keys -->
+        <TextView
+            android:id="@+id/blockedHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:text="@string/connections_section_blocked"
+            android:textAppearance="@style/TextAppearance.Nearo.SectionHeading"
+            android:textColor="@color/nearo_on_background"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/blockedRecyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

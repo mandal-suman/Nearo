@@ -14,6 +14,8 @@ room = "2.8.5"
 sqlcipher = "4.21.0"
 sqlite = "2.7.0"
 noiseJava = "0.1.1"
+zxingCore = "3.5.4"
+camerax = "1.4.2"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -34,6 +36,11 @@ room-testing = { group = "androidx.room", name = "room-testing", version.ref = "
 sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
 sqlite = { group = "androidx.sqlite", name = "sqlite", version.ref = "sqlite" }
 noise-java = { group = "org.signal.forks", name = "noise-java", version.ref = "noiseJava" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
+camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
+camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

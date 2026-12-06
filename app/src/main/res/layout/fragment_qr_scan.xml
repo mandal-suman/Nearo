@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nearo_background"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_background"
+        app:navigationContentDescription="@string/action_navigate_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/qr_scan_title"
+        app:titleTextAppearance="@style/TextAppearance.Nearo.SectionHeading"
+        app:titleTextColor="@color/nearo_on_background" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/cameraPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Camera permission rationale/denied state -->
+        <LinearLayout
+            android:id="@+id/cameraPermissionContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/nearo_background"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="@dimen/space_4"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/cameraPermissionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/qr_camera_permission_title"
+                android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
+                android:textColor="@color/nearo_on_background" />
+
+            <TextView
+                android:id="@+id/cameraPermissionBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/qr_camera_permission_body"
+                android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                android:textColor="@color/nearo_on_surface_variant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCameraPermission"
+                style="@style/Widget.Nearo.Button.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_5"
+                android:text="@string/action_continue_permissions" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_surface"
+        android:orientation="vertical"
+        android:padding="@dimen/space_4">
+
+        <TextView
+            android:id="@+id/qrScanStatusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/qr_scan_instruction"
+            android:textAppearance="@style/TextAppearance.Nearo.Body"
+            android:textColor="@color/nearo_on_surface" />
+    </LinearLayout>
+</LinearLayout>

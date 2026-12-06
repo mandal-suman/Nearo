@@ -9,11 +9,22 @@ import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.data.repo.LocalProfileRepository;
+import com.nearo.app.data.repo.RoomContactRepository;
+import com.nearo.app.domain.connections.RequestRateLimiter;
 import com.nearo.app.domain.discovery.DiscoverySessionManager;
 import com.nearo.app.domain.discovery.EphemeralIdGenerator;
 import com.nearo.app.domain.discovery.SightingAggregator;
+import com.nearo.app.domain.model.LocalProfile;
+import com.nearo.app.domain.repo.ContactRepository;
 import com.nearo.app.domain.repo.ProfileRepository;
+import com.nearo.app.messaging.frame.FramePayloads;
 import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.messaging.session.ConnectionSessionManager;
+import com.nearo.app.transport.LinkEvent;
+import com.nearo.app.transport.LinkId;
+import com.nearo.app.transport.PeerSighting;
+import com.nearo.app.transport.Transport;
+import com.nearo.app.transport.TransportState;
 import com.nearo.app.transport.ble.BleTransport;
 import com.nearo.app.util.Clock;
 import com.nearo.app.util.Executors;
@@ -36,8 +47,10 @@ public final class AppContainer {
     @NonNull private final PassphraseManager passphraseManager;
     @NonNull private final LocalSettingsStore settingsStore;
     @NonNull private final LocalProfileRepository profileRepository;
+    @NonNull private final RoomContactRepository contactRepository;
     @NonNull private final BleTransport bleTransport;
     @NonNull private final DiscoverySessionManager discoveryManager;
+    @NonNull private final ConnectionSessionManager sessionManager;
 
     public AppContainer(@NonNull Application application) {
         this.application = Objects.requireNonNull(application, "application must not be null");
@@ -53,6 +66,7 @@ public final class AppContainer {
         this.settingsStore = new LocalSettingsStore(application);
         this.profileRepository = new LocalProfileRepository(
                 application, settingsStore, identityManager, passphraseManager);
+        this.contactRepository = new RoomContactRepository(profileRepository, executors);
 
         this.bleTransport = new BleTransport(application, executors.ble(), clock);
         long timeoutMs = settingsStore.getSessionTimeoutMinutes() * 60_000L;
@@ -64,6 +78,42 @@ public final class AppContainer {
                 new SightingAggregator(clock),
                 timeoutMs,
                 ProtocolConstants.EPHEMERAL_ID_ROTATION_MS);
+
+        this.sessionManager = new ConnectionSessionManager(
+                bleTransport,
+                executors.msg(),
+                clock,
+                identityManager::populateLocalKeyPair,
+                contactRepository,
+                () -> {
+                    LocalProfile p = profileRepository.getProfile();
+                    String name = p.getDisplayName().isEmpty() ? "Nearo user" : p.getDisplayName();
+                    return new FramePayloads.Profile(name, p.getAvatarId(), p.getBio());
+                },
+                new RequestRateLimiter(clock));
+
+        // Route discovery sightings/states to DiscoverySessionManager and links/frames to ConnectionSessionManager.
+        this.bleTransport.setListener(new Transport.Listener() {
+            @Override
+            public void onSighting(@NonNull PeerSighting sighting) {
+                discoveryManager.onSighting(sighting);
+            }
+
+            @Override
+            public void onLinkEvent(@NonNull LinkEvent event) {
+                sessionManager.onLinkEvent(event);
+            }
+
+            @Override
+            public void onFrame(@NonNull LinkId link, @NonNull byte[] frame) {
+                sessionManager.onFrame(link, frame);
+            }
+
+            @Override
+            public void onStateChanged(@NonNull TransportState state) {
+                discoveryManager.onStateChanged(state);
+            }
+        });
     }
 
     @NonNull
@@ -97,6 +147,11 @@ public final class AppContainer {
     }
 
     @NonNull
+    public ContactRepository getContactRepository() {
+        return contactRepository;
+    }
+
+    @NonNull
     public BleTransport getBleTransport() {
         return bleTransport;
     }
@@ -104,5 +159,10 @@ public final class AppContainer {
     @NonNull
     public DiscoverySessionManager getDiscoveryManager() {
         return discoveryManager;
+    }
+
+    @NonNull
+    public ConnectionSessionManager getSessionManager() {
+        return sessionManager;
     }
 }

@@ -18,6 +18,10 @@ public interface BlockedKeyDao {
     @NonNull
     LiveData<List<BlockedKeyEntity>> observeAll();
 
+    @Query("SELECT * FROM blocked_keys ORDER BY blocked_at DESC")
+    @NonNull
+    List<BlockedKeyEntity> getAllSync();
+
     @Query("SELECT COUNT(*) > 0 FROM blocked_keys WHERE public_key = :publicKey")
     boolean isBlocked(@NonNull byte[] publicKey);
 

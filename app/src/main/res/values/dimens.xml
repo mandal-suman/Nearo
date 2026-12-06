@@ -29,6 +29,7 @@
     <dimen name="avatar_large">64dp</dimen>
     <dimen name="max_content_width">560dp</dimen>
     <dimen name="logo_wordmark_width">160dp</dimen>
+    <dimen name="qr_bitmap_size">240dp</dimen>
     <dimen name="stroke_thin">1dp</dimen>
     <dimen name="stroke_selected">2dp</dimen>
 </resources>

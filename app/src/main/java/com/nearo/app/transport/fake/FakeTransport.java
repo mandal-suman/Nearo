@@ -245,15 +245,16 @@ public final class FakeTransport implements Transport {
         links.put(localId, localLink);
         remote.links.put(remoteId, remoteLink);
 
-        cb.onResult(Outcome.success(localId));
-        if (listener != null) {
-            listener.onLinkEvent(new LinkEvent(
-                    LinkEvent.Type.CONNECTED, localId, peer, true, null));
-        }
+        // Emit remote CONNECTED first (mirrors GATT server enabling CCCD before central receives ack).
         if (remote.listener != null) {
             remote.listener.onLinkEvent(new LinkEvent(
                     LinkEvent.Type.CONNECTED, remoteId, new PeerHandle(nodeId), false, null));
         }
+        if (listener != null) {
+            listener.onLinkEvent(new LinkEvent(
+                    LinkEvent.Type.CONNECTED, localId, peer, true, null));
+        }
+        cb.onResult(Outcome.success(localId));
     }
 
     @Override

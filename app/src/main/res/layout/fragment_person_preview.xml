@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nearo_background"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/nearo_background"
+        app:navigationContentDescription="@string/action_navigate_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:titleTextAppearance="@style/TextAppearance.Nearo.SectionHeading"
+        app:titleTextColor="@color/nearo_on_background" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_4"
+            android:paddingBottom="@dimen/space_6">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxWidth="@dimen/max_content_width"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/previewHeaderRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/previewAvatar"
+                        android:layout_width="@dimen/avatar_large"
+                        android:layout_height="@dimen/avatar_large"
+                        android:layout_marginEnd="@dimen/space_4"
+                        android:contentDescription="@string/avatar_desc_0"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/previewName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Nearo.ScreenHeading"
+                            android:textColor="@color/nearo_on_background" />
+
+                        <TextView
+                            android:id="@+id/previewSubstatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_1"
+                            android:textAppearance="@style/TextAppearance.Nearo.Body"
+                            android:textColor="@color/nearo_on_surface_variant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/previewBio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                    android:textColor="@color/nearo_on_surface"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/previewPrivacyNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:background="@color/nearo_surface_container_low"
+                    android:padding="@dimen/space_4"
+                    android:text="@string/preview_stranger_privacy_note"
+                    android:textAppearance="@style/TextAppearance.Nearo.Body"
+                    android:textColor="@color/nearo_on_surface_variant"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/previewTrustBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:drawablePadding="@dimen/space_2"
+                    android:gravity="center_vertical"
+                    android:textAppearance="@style/TextAppearance.Nearo.Label"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/previewTrustNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1"
+                    android:text="@string/trust_unverified_note"
+                    android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+                    android:textColor="@color/nearo_on_surface_variant"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/previewSafetyLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_5"
+                    android:text="@string/preview_safety_number_label"
+                    android:textAppearance="@style/TextAppearance.Nearo.Label"
+                    android:textColor="@color/nearo_on_surface"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/previewSafetyNumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:background="@color/nearo_surface_container_low"
+                    android:fontFamily="monospace"
+                    android:padding="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                    android:textColor="@color/nearo_on_surface"
+                    android:textIsSelectable="true"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewPrimary"
+                    style="@style/Widget.Nearo.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_6" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewSecondary"
+                    style="@style/Widget.Nearo.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewBlock"
+                    style="@style/Widget.Nearo.Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textColor="@color/nearo_error"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewDelete"
+                    style="@style/Widget.Nearo.Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/action_delete_connection"
+                    android:textColor="@color/nearo_error"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -148,6 +148,7 @@ public class NearoForegroundService extends Service {
             receiverRegistered = false;
         }
         container.getDiscoveryManager().stopSession();
+        container.getBleTransport().closeAllGatt();
         foregroundActive = false;
         super.onDestroy();
     }

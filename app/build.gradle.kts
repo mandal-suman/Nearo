@@ -12,8 +12,8 @@ android {
         applicationId = "com.nearo.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0-alpha"
+        versionCode = 4
+        versionName = "0.4.0-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -42,6 +42,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -59,6 +63,11 @@ dependencies {
     implementation(libs.sqlcipher.android)
     implementation(libs.sqlite)
     implementation(libs.noise.java)
+    implementation(libs.zxing.core)
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
     testImplementation(libs.junit)
     testImplementation(libs.room.testing)
     androidTestImplementation(libs.espresso.core)

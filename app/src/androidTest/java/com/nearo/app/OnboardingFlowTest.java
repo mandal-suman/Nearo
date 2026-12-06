@@ -10,6 +10,8 @@ import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.nearo.app.transport.ble.BleCapabilityChecker;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -26,6 +28,7 @@ public class OnboardingFlowTest {
 
     @Test
     public void welcomeToProfileSetup_validatesEmptyNameAndSavesProfile() {
+        Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             Espresso.onView(ViewMatchers.withId(R.id.btnGetStarted))
                     .perform(ViewActions.scrollTo(), ViewActions.click());
@@ -36,7 +39,7 @@ public class OnboardingFlowTest {
             Espresso.onView(ViewMatchers.withText(R.string.profile_error_name_required))
                     .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
 
-            // Enter valid name & bio and advance to Permissions screen.
+            // Enter valid name & bio and advance past ProfileSetup.
             Espresso.onView(ViewMatchers.withId(R.id.displayNameInput))
                     .perform(ViewActions.scrollTo(), ViewActions.replaceText("Asha"));
             Espresso.onView(ViewMatchers.withId(R.id.bioInput))
@@ -46,7 +49,15 @@ public class OnboardingFlowTest {
             Espresso.onView(ViewMatchers.withId(R.id.btnSaveProfile))
                     .perform(ViewActions.scrollTo(), ViewActions.click());
 
-            Espresso.onView(ViewMatchers.withId(R.id.btnPrimaryPermissionAction))
+            int expectedNextViewId;
+            if (!BleCapabilityChecker.hasBlePermissions(ctx)) {
+                expectedNextViewId = R.id.btnPrimaryPermissionAction;
+            } else if (BleCapabilityChecker.check(ctx) == BleCapabilityChecker.Status.READY) {
+                expectedNextViewId = R.id.bottomNav;
+            } else {
+                expectedNextViewId = R.id.btnBtPrimary;
+            }
+            Espresso.onView(ViewMatchers.withId(expectedNextViewId))
                     .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
         }
     }

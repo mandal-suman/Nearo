@@ -15,6 +15,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.nearo.app.AppContainer;
 import com.nearo.app.BuildConfig;
 import com.nearo.app.NearoApp;
+import com.nearo.app.R;
 import com.nearo.app.databinding.FragmentSettingsBinding;
 import com.nearo.app.domain.model.LocalProfile;
 import com.nearo.app.spike.SpikeActivity;
@@ -49,6 +50,9 @@ public class SettingsFragment extends Fragment {
 
         binding.toolbar.setNavigationOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigateUp());
+
+        binding.btnShowQr.setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.action_global_qrShow));
 
         AppContainer container = ((NearoApp) requireActivity().getApplication()).getContainer();
         OnboardingViewModel viewModel = new ViewModelProvider(

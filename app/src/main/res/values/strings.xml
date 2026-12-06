@@ -110,7 +110,7 @@
     <string name="discovery_state_failed">Discovery failed to start. Check Bluetooth and try again.</string>
     <string name="discovery_state_adv_unsupported">This device cannot advertise, so others cannot discover you first. You can still scan nearby users.</string>
     <string name="discovery_timer_remaining">Session ends in %1$s</string>
-    <string name="discovery_peer_subtitle">Tap to connect in Phase 4</string>
+    <string name="discovery_peer_subtitle">Tap to send a connection request</string>
     <string name="action_start_discovery">Start discovery</string>
     <string name="action_resume_discovery">Resume discovery</string>
     <string name="action_pause_discovery">Pause</string>
@@ -129,4 +129,57 @@
     <string name="connections_empty_title">No connections yet</string>
     <string name="connections_empty_body">Accepted connections and connection requests will appear here.</string>
     <string name="settings_title">Profile and settings</string>
+
+    <!-- Connections, requests, and person preview (uiux.md §§10.5-10.6, project.md §8.3) -->
+    <string name="connections_section_incoming">Incoming requests</string>
+    <string name="connections_section_outgoing">Outgoing requests</string>
+    <string name="connections_section_accepted">Accepted connections</string>
+    <string name="connections_section_blocked">Blocked keys</string>
+    <string name="request_incoming_subtitle">Wants to connect with you</string>
+    <string name="request_outgoing_subtitle">Request sent</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_decline">Decline</string>
+    <string name="action_cancel_request">Cancel</string>
+    <string name="action_send_request">Send request</string>
+    <string name="action_block">Block</string>
+    <string name="action_unblock">Unblock</string>
+    <string name="action_delete_connection">Delete connection</string>
+    <string name="action_verify_qr">Verify via QR</string>
+    <string name="action_confirm_safety_number">Confirm safety number</string>
+    <string name="action_show_my_qr">Show my QR code</string>
+    <string name="action_scan_qr">Scan QR code</string>
+
+    <string name="preview_title_nearby">Nearby user</string>
+    <string name="preview_title_contact">Connection</string>
+    <string name="preview_stranger_privacy_note">Profile details are revealed only after the other person accepts your connection request.</string>
+    <string name="preview_safety_number_label">Safety number</string>
+    <string name="preview_link_connected">Connected</string>
+    <string name="preview_link_disconnected">Not connected nearby</string>
+    <string name="preview_request_rate_limited">Too many requests sent recently. Wait a moment before trying again.</string>
+    <string name="preview_confirm_block_title">Block this contact?</string>
+    <string name="preview_confirm_block_body">Blocking closes any active link and silently drops future connection attempts from this cryptographic key.</string>
+    <string name="preview_confirm_delete_title">Delete connection?</string>
+    <string name="preview_confirm_delete_body">Removes this contact from your local connections list.</string>
+    <string name="preview_confirm_verify_title">Mark as verified?</string>
+    <string name="preview_confirm_verify_body">Confirm that you compared this 40-digit safety number in person:\n\n%1$s</string>
+
+    <string name="trust_verified">Verified</string>
+    <string name="trust_unverified">Unverified</string>
+    <string name="trust_unverified_note">Compare safety numbers or scan their QR code in person to verify.</string>
+
+    <!-- QR Show / Scan (project.md §5A.C, §8.5) -->
+    <string name="qr_show_title">Your Nearo QR code</string>
+    <string name="qr_show_subtitle">Let a nearby person scan this code in person to verify your public key.</string>
+    <string name="qr_show_content_desc">QR code encoding your Nearo public key and display name</string>
+    <string name="qr_scan_title">Scan QR code</string>
+    <string name="qr_scan_instruction">Point your camera at another Nearo user\'s QR code to verify their key.</string>
+    <string name="qr_camera_permission_title">Allow camera access</string>
+    <string name="qr_camera_permission_body">Camera access is used only on this device to scan a Nearo QR code for key verification.</string>
+    <string name="qr_camera_denied">Camera access was denied. Grant permission to scan QR codes.</string>
+    <string name="qr_scan_verified_success">Verified %1$s</string>
+    <string name="qr_scan_mismatch">This QR code does not match the selected contact\'s public key.</string>
+    <string name="qr_scan_unknown_contact">Scanned %1$s. Accept a Bluetooth connection request first before verifying.</string>
+    <string name="qr_scan_invalid">That QR code is not a valid Nearo v1 identity code.</string>
+    <string name="blocked_key_label">Blocked key %1$s</string>
+    <string name="error_connection_failed">Could not establish a secure Bluetooth link. Try again nearby.</string>
 </resources>
