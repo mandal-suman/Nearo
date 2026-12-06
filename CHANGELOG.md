@@ -2,6 +2,14 @@
 
 All notable milestone versions for Nearo are documented here and tagged in Git.
 
+## [v0.4.0-alpha] - 2026-12-06
+
+### Added
+- BLE GATT transport & serialization (`GattServer`, `GattClient`, `GattOpQueue`, `BleApiAdapter`, `BleTransport`) supporting bidirectional Noise XX handshake and framed control traffic with single-in-flight GATT operation queuing, `TRANSPORT_LE`, MTU negotiation (`517`), API 33+ compat, and `closeAllGatt()` lifecycle cleanup.
+- Pure-Java Noise `XX` session & consent manager (`NoiseSession`, `ConnectionSessionManager`, `RequestRateLimiter`, `ContactStore`, `PendingRequest`, `ContactRepository`, `RoomContactRepository`) implementing `Noise_XX_25519_ChaChaPoly_BLAKE2s` with prologue `"Nearo/1" || SERVICE_UUID`, 4-byte frame header AEAD associated data, 3-link connection cap, 10 s handshake timeout, 60 s idle timeout, simultaneous-connect tie-break, post-split silent drop for blocked keys, per-peer rate limiting (3 requests / 10 min, 60 s rejection cooldown), and `CONN_REQUEST`/`CONN_ACCEPT`/`CONN_REJECT`/`PROFILE` state transitions.
+- Connections, person preview, blocklist, and offline QR verification UI (`ConnectionsFragment`, `ConnectionsViewModel`, `PersonPreviewFragment`, `QrShowFragment`, `QrScanFragment`, `QrBitmapCodec`, `TrustBadgeHelper`, `PendingRequestAdapter`, `ContactAdapter`, `BlockedKeyAdapter`) backed by `com.google.zxing:core:3.5.4` and CameraX `1.4.2`, with `FLAG_SECURE` enforced on QR screens and lazy runtime `CAMERA` permission gating.
+- Verified with `54/54` JVM unit tests (`NoiseSessionTest`, `ConnectionSessionManagerTest`, `RequestRateLimiterTest`, `QrBitmapCodecTest`, plus all existing suites), `6/6` instrumented tests on Samsung `SM-A376E` (Android 17), `lint` (`0` errors), `tools/audit-manifest.sh` (`PASS`, 8 allowed entries, zero `INTERNET` or `ACCESS_NETWORK_STATE`), and `tools/check-logging.sh` (`PASS`).
+
 ## [v0.3.0-alpha] - 2026-12-06
 
 ### Added
