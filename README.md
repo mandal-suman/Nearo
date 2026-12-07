@@ -17,6 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
   <img alt="Transport" src="https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white" />
   <img alt="Network and Location" src="https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square" />
+    <a href="https://deepwiki.com/mandal-suman/Nearo"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
 
 > [!NOTE]
