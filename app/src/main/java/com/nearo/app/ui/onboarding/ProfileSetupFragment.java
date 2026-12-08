@@ -27,11 +27,14 @@ import com.nearo.app.util.Sanitizer;
  */
 public class ProfileSetupFragment extends Fragment {
 
+    public static final String ARG_EDIT_MODE = "arg_edit_mode";
+
     @Nullable
     private FragmentProfileSetupBinding binding;
     private OnboardingViewModel viewModel;
     private ImageButton[] avatarButtons;
     private int selectedAvatarId = 0;
+    private boolean editMode = false;
 
     @Nullable
     @Override
@@ -57,6 +60,15 @@ public class ProfileSetupFragment extends Fragment {
                         container.getProfileRepository(),
                         container.getExecutors()))
                 .get(OnboardingViewModel.class);
+
+        editMode = getArguments() != null && getArguments().getBoolean(ARG_EDIT_MODE, false);
+        if (editMode) {
+            binding.toolbar.setTitle(R.string.settings_edit_profile_title);
+            binding.btnSaveProfile.setText(R.string.action_save_changes);
+            if (savedInstanceState == null) {
+                viewModel.syncDraftFromSavedProfile();
+            }
+        }
 
         binding.toolbar.setNavigationOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigateUp());
@@ -176,8 +188,16 @@ public class ProfileSetupFragment extends Fragment {
             }
             if (outcome.isSuccess()) {
                 viewModel.clearSaveResult();
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.action_profileSetup_to_permissions);
+                if (editMode) {
+                    AppContainer container = ((NearoApp) requireActivity().getApplication())
+                            .getContainer();
+                    container.getSessionManager().broadcastLocalProfile();
+                    viewModel.loadHomeSummary();
+                    NavHostFragment.findNavController(this).navigateUp();
+                } else {
+                    NavHostFragment.findNavController(this)
+                            .navigate(R.id.action_profileSetup_to_permissions);
+                }
             } else if (outcome.getError() == ErrorCode.INVALID_INPUT) {
                 binding.displayNameLayout.setError(getString(R.string.profile_error_name_required));
             } else {

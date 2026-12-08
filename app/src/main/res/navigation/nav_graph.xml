@@ -70,7 +70,14 @@
     <fragment
         android:id="@+id/settingsFragment"
         android:name="com.nearo.app.ui.settings.SettingsFragment"
-        android:label="@string/settings_title" />
+        android:label="@string/settings_title">
+        <action
+            android:id="@+id/action_settings_to_editProfile"
+            app:destination="@id/profileSetupFragment" />
+        <action
+            android:id="@+id/action_settings_to_connections"
+            app:destination="@id/connectionsFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/personPreviewFragment"
@@ -111,4 +118,10 @@
     <action
         android:id="@+id/action_global_conversation"
         app:destination="@id/conversationFragment" />
+
+    <action
+        android:id="@+id/action_global_welcome_reset"
+        app:destination="@id/onboardingWelcomeFragment"
+        app:popUpTo="@id/nav_graph"
+        app:popUpToInclusive="true" />
 </navigation>

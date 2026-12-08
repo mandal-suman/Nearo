@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.nearo.app.domain.model.LocalProfile;
 import com.nearo.app.util.Sanitizer;
@@ -20,8 +21,12 @@ public final class LocalSettingsStore {
     private static final String KEY_ONBOARDING_COMPLETED = "onboarding_completed";
     private static final String KEY_DISCOVERABLE = "discoverable";
     private static final String KEY_SESSION_TIMEOUT_MIN = "session_timeout_min";
+    private static final String KEY_THEME_MODE = "theme_mode";
 
     public static final int DEFAULT_SESSION_TIMEOUT_MIN = 10;
+    public static final int THEME_SYSTEM = 0;
+    public static final int THEME_LIGHT = 1;
+    public static final int THEME_DARK = 2;
 
     private final SharedPreferences prefs;
 
@@ -70,6 +75,28 @@ public final class LocalSettingsStore {
 
     public void setSessionTimeoutMinutes(int minutes) {
         prefs.edit().putInt(KEY_SESSION_TIMEOUT_MIN, Math.max(1, minutes)).apply();
+    }
+
+    public int getThemeMode() {
+        int mode = prefs.getInt(KEY_THEME_MODE, THEME_SYSTEM);
+        return (mode >= THEME_SYSTEM && mode <= THEME_DARK) ? mode : THEME_SYSTEM;
+    }
+
+    public void setThemeMode(int mode) {
+        int clamped = (mode >= THEME_SYSTEM && mode <= THEME_DARK) ? mode : THEME_SYSTEM;
+        prefs.edit().putInt(KEY_THEME_MODE, clamped).apply();
+    }
+
+    public static int toNightMode(int themeMode) {
+        switch (themeMode) {
+            case THEME_LIGHT:
+                return AppCompatDelegate.MODE_NIGHT_NO;
+            case THEME_DARK:
+                return AppCompatDelegate.MODE_NIGHT_YES;
+            case THEME_SYSTEM:
+            default:
+                return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
     }
 
     public void wipe() {

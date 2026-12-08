@@ -96,4 +96,48 @@ public class NoiseSessionTest {
         alice.destroy();
         bob.destroy();
     }
+
+    @Test
+    public void fuzz_malformedHandshakeAndTransportFramesNeverCrash() {
+        NoiseSession.LocalKeyProvider keyA = hs -> {
+            byte[] priv = new byte[32];
+            priv[0] = 0x33;
+            hs.getLocalKeyPair().setPrivateKey(priv, 0);
+            return Outcome.success(null);
+        };
+        NoiseSession.LocalKeyProvider keyB = hs -> {
+            byte[] priv = new byte[32];
+            priv[0] = 0x44;
+            hs.getLocalKeyPair().setPrivateKey(priv, 0);
+            return Outcome.success(null);
+        };
+        java.util.Random rng = new java.util.Random(987654321L);
+
+        // Fuzz responder/initiator handshake parsers
+        for (int i = 0; i < 1_000; i++) {
+            NoiseSession responder = NoiseSession.create(false, keyB).requireValue();
+            byte[] garbage = new byte[rng.nextInt(512)];
+            rng.nextBytes(garbage);
+            Outcome<NoiseSession.HandshakeStepResult> out = responder.onInboundHandshake(garbage);
+            assertTrue(out.isSuccess() || out.isFailure());
+            responder.destroy();
+        }
+
+        // Fuzz post-split openFrame
+        NoiseSession alice = NoiseSession.create(true, keyA).requireValue();
+        NoiseSession bob = NoiseSession.create(false, keyB).requireValue();
+        byte[] m1 = alice.writeInitialMessage().requireValue();
+        byte[] m2 = bob.onInboundHandshake(m1).requireValue().getOutboundHandshakePayload();
+        byte[] m3 = alice.onInboundHandshake(m2).requireValue().getOutboundHandshakePayload();
+        bob.onInboundHandshake(m3).requireValue();
+
+        for (int i = 0; i < 2_000; i++) {
+            byte[] garbage = new byte[rng.nextInt(512)];
+            rng.nextBytes(garbage);
+            Outcome<Frame> opened = bob.openFrame(garbage);
+            assertTrue(opened.isFailure() || opened.isSuccess());
+        }
+        alice.destroy();
+        bob.destroy();
+    }
 }

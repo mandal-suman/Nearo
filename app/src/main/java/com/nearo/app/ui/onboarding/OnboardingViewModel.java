@@ -100,6 +100,21 @@ public final class OnboardingViewModel extends ViewModel {
         saveResult.setValue(null);
     }
 
+    public void syncDraftFromSavedProfile() {
+        LocalProfile existing = profileRepository.getProfile();
+        this.draftDisplayName = existing.getDisplayName();
+        this.draftAvatarId = existing.getAvatarId();
+        this.draftBio = existing.getBio();
+    }
+
+    public void resetAfterWipe() {
+        this.draftDisplayName = "";
+        this.draftAvatarId = 0;
+        this.draftBio = "";
+        saveResult.setValue(null);
+        homeSummary.setValue(null);
+    }
+
     @NonNull
     public LiveData<Outcome<HomeSummary>> getHomeSummary() {
         return homeSummary;

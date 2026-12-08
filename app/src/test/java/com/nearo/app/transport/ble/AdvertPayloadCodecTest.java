@@ -25,4 +25,20 @@ public class AdvertPayloadCodecTest {
         assertNull(AdvertPayloadCodec.parseServiceData(new byte[]{1, 2, 3}));
         assertNull(AdvertPayloadCodec.parseServiceData(null));
     }
+
+    @Test
+    public void fuzz_randomServiceDataNeverCrashes() {
+        java.util.Random rng = new java.util.Random(2026L);
+        for (int i = 0; i < 5_000; i++) {
+            byte[] data = new byte[rng.nextInt(64)];
+            rng.nextBytes(data);
+            byte[] parsed = AdvertPayloadCodec.parseServiceData(data);
+            if (data.length == AdvertPayloadCodec.SERVICE_DATA_BYTES
+                    && data[0] == ProtocolConstants.PROTOCOL_VERSION) {
+                assertEquals(8, parsed.length);
+            } else {
+                assertNull(parsed);
+            }
+        }
+    }
 }

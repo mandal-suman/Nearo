@@ -3,6 +3,9 @@ package com.nearo.app;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatDelegate;
+
+import com.nearo.app.data.prefs.LocalSettingsStore;
 
 /**
  * Application entry point owning the process-wide {@link AppContainer}.
@@ -15,6 +18,8 @@ public class NearoApp extends Application {
     public void onCreate() {
         super.onCreate();
         container = new AppContainer(this);
+        AppCompatDelegate.setDefaultNightMode(
+                LocalSettingsStore.toNightMode(container.getSettingsStore().getThemeMode()));
     }
 
     /**

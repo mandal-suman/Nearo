@@ -51,4 +51,22 @@ public class FingerprintTest {
         assertEquals(ErrorCode.FRAME_INVALID,
                 Fingerprint.decodeQrPayload(null).getError());
     }
+
+    @Test
+    public void fuzz_randomQrStringsNeverCrashDecoder() {
+        Random rng = new Random(7777L);
+        for (int i = 0; i < 3_000; i++) {
+            int len = rng.nextInt(160);
+            StringBuilder sb = new StringBuilder(len);
+            if (rng.nextBoolean()) {
+                sb.append("NEARO:1:");
+            }
+            for (int j = 0; j < len; j++) {
+                sb.append((char) rng.nextInt(128));
+            }
+            com.nearo.app.util.Outcome<Fingerprint.QrPayload> out =
+                    Fingerprint.decodeQrPayload(sb.toString());
+            assertTrue(out.isSuccess() || out.isFailure());
+        }
+    }
 }
