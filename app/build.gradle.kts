@@ -1,6 +1,29 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
+
+val releaseKeystoreProps = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.isFile) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+fun releaseSigningValue(propKey: String, envKey: String): String? =
+    releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = releaseSigningValue("storeFile", "NEARO_KEYSTORE_PATH")
+val releaseStorePassword = releaseSigningValue("storePassword", "NEARO_KEYSTORE_PASSWORD")
+val releaseKeyAlias = releaseSigningValue("keyAlias", "NEARO_KEY_ALIAS")
+val releaseKeyPassword = releaseSigningValue("keyPassword", "NEARO_KEY_PASSWORD")
+val releaseStoreFile = releaseStorePath?.let { rootProject.file(it) }?.takeIf { it.isFile }
+val hasReleaseSigning = releaseStoreFile != null
+        && releaseStorePassword != null
+        && releaseKeyAlias != null
+        && releaseKeyPassword != null
 
 android {
     namespace = "com.nearo.app"
@@ -25,8 +48,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
             }

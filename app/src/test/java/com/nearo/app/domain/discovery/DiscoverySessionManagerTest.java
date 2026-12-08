@@ -60,16 +60,19 @@ public class DiscoverySessionManagerTest {
         private final class Task<V> implements ScheduledFuture<V> {
             final long runAtMs;
             final long periodMs;
+            final boolean fixedDelay;
             final long id;
             final Runnable runnable;
-            boolean cancelled = false;
+            final boolean[] cancelled;
             boolean done = false;
 
-            Task(long runAtMs, long periodMs, Runnable runnable) {
+            Task(long runAtMs, long periodMs, boolean fixedDelay, Runnable runnable, boolean[] cancelled) {
                 this.runAtMs = runAtMs;
                 this.periodMs = periodMs;
+                this.fixedDelay = fixedDelay;
                 this.id = seq++;
                 this.runnable = runnable;
+                this.cancelled = cancelled;
             }
 
             @Override
@@ -86,12 +89,12 @@ public class DiscoverySessionManagerTest {
 
             @Override
             public boolean cancel(boolean mayInterruptIfRunning) {
-                cancelled = true;
+                cancelled[0] = true;
                 return queue.remove(this);
             }
 
-            @Override public boolean isCancelled() { return cancelled; }
-            @Override public boolean isDone() { return done || cancelled; }
+            @Override public boolean isCancelled() { return cancelled[0]; }
+            @Override public boolean isDone() { return done || cancelled[0]; }
             @Override public V get() { return null; }
             @Override public V get(long timeout, @NonNull TimeUnit unit) { return null; }
         }
@@ -99,10 +102,11 @@ public class DiscoverySessionManagerTest {
         void runReady() {
             while (!queue.isEmpty() && queue.peek().runAtMs <= clock.nowMs) {
                 Task<?> t = queue.poll();
-                if (t == null || t.cancelled) continue;
+                if (t == null || t.cancelled[0]) continue;
                 t.runnable.run();
-                if (t.periodMs > 0 && !t.cancelled) {
-                    queue.add(new Task<>(t.runAtMs + t.periodMs, t.periodMs, t.runnable));
+                if (t.periodMs > 0 && !t.cancelled[0]) {
+                    long nextAt = (t.fixedDelay ? clock.nowMs : t.runAtMs) + t.periodMs;
+                    queue.add(new Task<>(nextAt, t.periodMs, t.fixedDelay, t.runnable, t.cancelled));
                 } else {
                     t.done = true;
                 }
@@ -128,7 +132,8 @@ public class DiscoverySessionManagerTest {
 
         @NonNull @Override
         public ScheduledFuture<?> schedule(@NonNull Runnable command, long delay, @NonNull TimeUnit unit) {
-            Task<Void> t = new Task<>(clock.nowMs + unit.toMillis(delay), 0, command);
+            Task<Void> t = new Task<>(
+                    clock.nowMs + unit.toMillis(delay), 0, false, command, new boolean[]{false});
             queue.add(t);
             return t;
         }
@@ -137,13 +142,29 @@ public class DiscoverySessionManagerTest {
         public ScheduledFuture<?> scheduleAtFixedRate(
                 @NonNull Runnable command, long initialDelay, long period, @NonNull TimeUnit unit) {
             Task<Void> t = new Task<>(
-                    clock.nowMs + unit.toMillis(initialDelay), unit.toMillis(period), command);
+                    clock.nowMs + unit.toMillis(initialDelay),
+                    unit.toMillis(period),
+                    false,
+                    command,
+                    new boolean[]{false});
             queue.add(t);
             return t;
         }
 
         @NonNull @Override public <V> ScheduledFuture<V> schedule(@NonNull Callable<V> callable, long delay, @NonNull TimeUnit unit) { throw new UnsupportedOperationException(); }
-        @NonNull @Override public ScheduledFuture<?> scheduleWithFixedDelay(@NonNull Runnable command, long initialDelay, long delay, @NonNull TimeUnit unit) { throw new UnsupportedOperationException(); }
+
+        @NonNull @Override
+        public ScheduledFuture<?> scheduleWithFixedDelay(
+                @NonNull Runnable command, long initialDelay, long delay, @NonNull TimeUnit unit) {
+            Task<Void> t = new Task<>(
+                    clock.nowMs + unit.toMillis(initialDelay),
+                    unit.toMillis(delay),
+                    true,
+                    command,
+                    new boolean[]{false});
+            queue.add(t);
+            return t;
+        }
         @Override public void shutdown() {}
         @NonNull @Override public List<Runnable> shutdownNow() { return List.of(); }
         @Override public boolean isShutdown() { return false; }

@@ -140,17 +140,17 @@ Current baseline: **`v0.8.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md)
 | **JVM unit & fuzz tests** (`./gradlew testDebugUnitTest`) | `74/74` passed (`0` failures, `0` skipped) |
 | **On-device instrumented tests** (`./gradlew connectedDebugAndroidTest` on `SM-A376E`, Android 17 / API 37) | `9/9` passed (`StorageSecurity`, `Onboarding`, `Discovery`, `OutboxPersistence`, `SettingsFlow`) |
 | **Backup exclusion** (`adb shell bmgr backupnow com.nearo.app`) | `Backup is not allowed` |
-| **Static lint** (`./gradlew lint`) | `0` errors (`71` warnings) |
+| **Static lint** (`./gradlew lint`) | `0` errors (`69` warnings) |
 | **Release manifest & log hygiene** (`tools/audit-manifest.sh`, `tools/check-logging.sh`) | `PASS` (8 allowed manifest permissions; `NLog` stripped in release R8 APK) |
 
 <details>
 <summary><strong>Milestone Roadmap (Phases 0–8)</strong></summary>
 
 - **Phases 0–7 (`v0.1.0` – `v0.8.0-alpha`, Complete):** Project setup & CI hygiene scripts, Phase 1 BLE spike (`src/debug/`), framing/reassembly + `FakeTransport`, Keystore + X25519 + SQLCipher storage, monochrome M3 onboarding & rotating BLE discovery, bidirectional GATT + Noise `XX` + consent/QR verification, encrypted 1:1 chat + replay protection, persisted outbox & ordered reconnect flush, privacy settings, full-app R8 optimization, and serialized DB wipe fix.
+- **Phase 8 Release Prep (Ready for Field Execution):** External release signing pipeline (`keystore.properties` / `NEARO_KEYSTORE_*` + [keystore.properties.example](keystore.properties.example)), Play Store AAB (`bundleRelease`) + sideload APK verification script ([tools/package-release.sh](tools/package-release.sh)), and fixed-delay discovery scheduling for screen-off Doze wakeups.
 - **Remaining before `v1.0.0`:**
   - Multi-phone physical BLE hardware compatibility matrix across distinct OEM chipsets (Phases 1, 3–6)
-  - Owner threat-model sign-off and external release signing configuration
-  - Phase 8 campus field testing (sideloaded APK & release packaging)
+  - Owner release keystore creation (`keystore.properties`), threat-model sign-off, and 5–10 user campus field test execution
 
 </details>
 
@@ -165,15 +165,20 @@ Current baseline: **`v0.8.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md)
 # Run on-device instrumented suite (Keystore, SQLCipher, Espresso flows; Android 12+ device)
 ./gradlew connectedDebugAndroidTest
 
-# Run Android Lint and build debug / R8-optimized release APKs
+# Run Android Lint and build debug / R8-optimized release APK & Play Store AAB
 ./gradlew lint
 ./gradlew assembleDebug
-./gradlew assembleRelease
+./gradlew assembleRelease bundleRelease
 
-# Run CI permission & logging hygiene checks
+# Build + audit full release artifacts (APK + AAB, manifest permissions, logging, flags)
+./tools/package-release.sh
+
+# Or run individual security & hygiene checks directly
 ./tools/audit-manifest.sh app/build/outputs/apk/release/app-release-unsigned.apk
 ./tools/check-logging.sh
 ```
+
+To produce signed release builds for sideload or Play Store upload without committing secrets, copy [keystore.properties.example](keystore.properties.example) to `keystore.properties` (gitignored) and point `storeFile` at your local `.jks` keystore (or export `NEARO_KEYSTORE_PATH`, `NEARO_KEYSTORE_PASSWORD`, `NEARO_KEY_ALIAS`, and `NEARO_KEY_PASSWORD`).
 
 CI runs automatically on pushes to `main`, `feat/**`, `fix/**`, `chore/**` and pull requests targeting `main` via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 

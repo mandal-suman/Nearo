@@ -329,12 +329,14 @@ public final class DiscoverySessionManager implements Transport.Listener {
     private void scheduleTimers() {
         timeoutFuture = msgExecutor.schedule(
                 this::onSessionTimeout, sessionTimeoutMs, TimeUnit.MILLISECONDS);
-        rotationFuture = msgExecutor.scheduleAtFixedRate(
+        // Use fixed-delay scheduling so waking from Doze / cached background state
+        // never triggers a catch-up burst of ID rotations or expiry ticks.
+        rotationFuture = msgExecutor.scheduleWithFixedDelay(
                 this::rotateEphemeralId,
                 rotationIntervalMs,
                 rotationIntervalMs,
                 TimeUnit.MILLISECONDS);
-        tickFuture = msgExecutor.scheduleAtFixedRate(
+        tickFuture = msgExecutor.scheduleWithFixedDelay(
                 this::onTick,
                 TICK_INTERVAL_MS,
                 TICK_INTERVAL_MS,

@@ -4,6 +4,12 @@ All notable milestone versions for **Nearo** are documented here following [Keep
 
 ## [Unreleased]
 
+### Added & Changed
+- **Phase 8 Release Distribution & Field-Test Prep:**
+  - Wired optional external release signing (`keystore.properties` or `NEARO_KEYSTORE_*` environment variables) into `app/build.gradle.kts` alongside [keystore.properties.example](keystore.properties.example) without committing secrets or breaking unsigned CI builds.
+  - Added [tools/package-release.sh](tools/package-release.sh) to build and verify both the sideload `.apk` (`assembleRelease`) and Play Store `.aab` (`bundleRelease`), checking `tools/audit-manifest.sh`, `tools/check-logging.sh`, `debuggable=false`, and `allowBackup=false`.
+  - Updated `DiscoverySessionManager` periodic timers (`rotateEphemeralId`, `onTick`) from `scheduleAtFixedRate` to `scheduleWithFixedDelay` so waking from screen-off / Doze sleep never triggers burst catch-up ID rotations.
+
 ### Fixed & Verified
 - **Encrypted DB Wipe Serialization & Device Verification (`SM-A376E`, Android 17):**
   - Added `LocalProfileRepository.runWithDatabase` backed by a `ReentrantReadWriteLock` so `deleteAllLocalData()` cannot close the SQLCipher connection pool mid-query, and removed a stale `!db.isOpen()` pre-query guard that returned `false` on freshly opened Room instances before their first query.

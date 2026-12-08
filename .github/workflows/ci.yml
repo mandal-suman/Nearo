@@ -40,11 +40,16 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew lint
 
-      - name: Build release APK (R8)
-        run: ./gradlew assembleRelease
+      - name: Build release APK & Play Store AAB (R8)
+        run: ./gradlew assembleRelease bundleRelease
 
       - name: Audit merged release manifest permissions
-        run: ./tools/audit-manifest.sh app/build/outputs/apk/release/app-release-unsigned.apk
+        run: |
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            APK="app/build/outputs/apk/release/app-release.apk"
+          fi
+          ./tools/audit-manifest.sh "$APK"
 
       - name: Audit logging hygiene
         run: ./tools/check-logging.sh
