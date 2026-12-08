@@ -2,6 +2,22 @@
 
 All notable milestone versions for Nearo are documented here and tagged in Git.
 
+## [v0.7.0-alpha] - 2026-12-08
+
+### Added
+- Privacy controls, settings, and hardening (`SettingsFragment`, `SettingsViewModel`, `ProfileSetupFragment` edit mode, `LocalSettingsStore` theme mode + `AppCompatDelegate` integration):
+  - Grouped Settings sections per `uiux.md` §§10.9–10.10: Profile + Edit profile (broadcasting updated `PROFILE` frames over active accepted links), Discovery & visibility (discoverable switch, configurable 5/10/15/30-min session timeout synced with `DiscoverySessionManager`, battery optimization guidance), Privacy & blocking (blocked key count + honest accountless limitation note, Delete-all-data confirmation wiping DB/keys/prefs/sessions and regenerating identity), Appearance (System/Light/Dark), and About Nearo.
+  - Expanded parser fuzzing (`NoiseSessionTest` 3,000-iteration handshake/AEAD fuzz, `AdvertPayloadCodecTest` 5,000-iteration service data fuzz, `FingerprintTest` 3,000-iteration QR payload fuzz) and Espresso `SettingsFlowTest`.
+  - Updated `docs/threat-model.md` and audited release APK (`73/73` JVM unit tests, `lint` `0` errors, R8 `assembleRelease`, `tools/audit-manifest.sh` PASS with 8 allowed entries, `tools/check-logging.sh` PASS, `allowBackup=false` and `debuggable=false` verified via `aapt2`, `:app:dependencies` verified free of network/analytics SDKs).
+
+## [v0.6.0-alpha] - 2026-12-08
+
+### Added
+- Persisted outbox, retry policy, and ordered reconnect flush (`RetryPolicy`, `OutboxManager`, `MessageStore`, `RoomChatRepository`, `RoomContactRepository`, `ConnectionSessionManager`, `ChatManager`):
+  - Capped exponential backoff (`RetryPolicy`: 5 retries, 2 s base, 60 s max, 15 s ACK timeout) transitioning exhausted retries to `FAILED` with manual retry reset.
+  - Interrupted `SENDING` reconciliation on cold start, deadlock-free background DB preload (`RoomContactRepository` / `RoomChatRepository`), sequential ascending-`seq` outbox flush on `onAcceptedLinkReady`, and `ConnectionSessionManager.reconnectPeer` for known active session handles.
+  - Verified with `RetryPolicyTest`, `OutboxManagerTest` (`FakeTransport` + virtual `Clock`), and `OutboxPersistenceInstrumentedTest` (simulated process death + SQLCipher restart).
+
 ## [v0.5.0-alpha] - 2026-12-06
 
 ### Added

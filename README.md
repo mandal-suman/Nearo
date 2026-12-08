@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.5.0--alpha-171717?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.7.0--alpha-171717?style=flat-square" />
   <img alt="Status" src="https://img.shields.io/badge/status-active%20development-171717?style=flat-square" />
   <img alt="Android API" src="https://img.shields.io/badge/Android-API%2031%2B%20(target%2037)-171717?style=flat-square&logo=android&logoColor=white" />
   <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
@@ -20,7 +20,7 @@
 </p>
 
 > [!NOTE]
-> **Active development (`v0.5.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted storage, framing, onboarding, BLE discovery, GATT transport, Noise `XX` handshakes, consent requests, blocklists, offline QR verification, and encrypted 1:1 messaging with `ACK`s are implemented; persisted outbox auto-retry/reconnect, hardening, and live multi-phone hardware verification remain.
+> **Active development (`v0.7.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted storage, framing, onboarding, BLE discovery, GATT transport, Noise `XX` handshakes, consent requests, blocklists, offline QR verification, encrypted 1:1 messaging with `ACK`s, persisted outbox with backoff/reconnect flush, and privacy controls/settings/hardening are implemented; live multi-phone hardware verification, on-device `adb` backup/instrumented verification, release signing, and field testing remain.
 
 **Nearo** is an accountless, internet-free Android application written in Java for discovering nearby people and messaging directly device-to-device over **Bluetooth Low Energy (BLE)**—with no phone numbers, emails, servers, analytics, or location permissions.
 
@@ -60,7 +60,7 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 | `crypto/` | `KeyStoreHelper`, `IdentityManager` (X25519), `PassphraseManager`, `Fingerprint` (40-digit safety numbers & QR payload codec) |
 | `data/` | Room entities/DAOs, `AppDatabase` (SQLCipher-backed, exported schema `1.json`), `LocalSettingsStore`, `LocalProfileRepository`, `RoomContactRepository`, `RoomChatRepository` |
 | `domain/` | Immutable models (`Contact`, `Conversation`, `ConversationPreview`, `Message`, `LocalProfile`, `NearbyPeer`, `PendingRequest`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard`, `RequestRateLimiter`, `ContactRepository`, `ChatRepository` |
-| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler`), `session/` (`NoiseSession`, `ConnectionSessionManager`, `ContactStore`), and `chat/` (`ChatManager`, `ReplayWindow`, `MessageStore`) |
+| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler`), `session/` (`NoiseSession`, `ConnectionSessionManager`, `ContactStore`), `chat/` (`ChatManager`, `ReplayWindow`, `MessageStore`), and `outbox/` (`OutboxManager`, `RetryPolicy`) |
 | `transport/` | `Transport` interface, `FakeTransport` (loss/duplication/reorder/disconnect simulation), and `ble/` (`BleAdvertiser`, `BleScanner`, `GattServer`, `GattClient`, `GattOpQueue`, `BleApiAdapter`, `BleTransport`, `AdvertPayloadCodec`, `BleCapabilityChecker`) |
 | `service/` | `NearoForegroundService` (`connectedDevice` foreground service, Android 14+ permission guard, Bluetooth power-state handling) |
 | `ui/` | Monochrome M3 onboarding, `DiscoveryFragment`, `ChatsFragment`, `ConversationFragment`, `ConnectionsFragment`, `PersonPreviewFragment`, `QrShowFragment` / `QrScanFragment`, `SettingsFragment`, `TrustBadgeHelper`, `WindowSecurityHelper` |
@@ -85,17 +85,18 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 
 ## Development Status
 
-- **Implemented & tested (`v0.5.0-alpha`):**
+- **Implemented & tested (`v0.7.0-alpha`):**
   - Core DI, threading model, `Outcome`/`ErrorCode`, `Sanitizer`, and manifest/logging audit scripts
   - Application framing, MTU-aware fragmentation, bounded reassembly, and `FakeTransport`
   - Keystore-wrapped X25519 identity, 40-digit safety numbers, `NoiseSession` (`Noise_XX_25519_ChaChaPoly_BLAKE2s`), and Room + SQLCipher storage
   - Adaptive launcher icons, light/dark wordmark branding, monochrome Material 3 onboarding, 3-tab navigation, and BLE discovery with rotating ephemeral IDs
   - Bidirectional BLE GATT transport (`GattServer`, `GattClient`, `GattOpQueue`), `ConnectionSessionManager`, `RequestRateLimiter`, `ConnectionsFragment`, `PersonPreviewFragment`, blocklists, and offline QR verification
-  - Encrypted 1:1 messaging (`ChatManager`, `ReplayWindow`, `RoomChatRepository`, `ChatsFragment`, `ConversationFragment` with `FLAG_SECURE`, `MESSAGE`/`ACK` frames, delivery state tracking, and permanent conversation deletion — `62/62` JVM unit tests, `7/7` instrumented tests on Samsung `SM-A376E`)
+  - Encrypted 1:1 messaging (`ChatManager`, `ReplayWindow`, `RoomChatRepository`, `ChatsFragment`, `ConversationFragment` with `FLAG_SECURE`, `MESSAGE`/`ACK` frames, delivery state tracking, and permanent conversation deletion)
+  - Persisted outbox & ordered reconnect flush (`OutboxManager`, `RetryPolicy`, cold-start `SENDING` reconciliation, `ConnectionSessionManager.reconnectPeer`, exponential backoff to `FAILED` with manual retry)
+  - Privacy controls, Settings & Hardening (`SettingsFragment` with edit profile, discoverability, session timeout, battery guidance, blocked keys disclosure, full data wipe/reset, theme switcher, expanded parser fuzzing — `73/73` JVM tests, `lint` `0` errors, R8 `assembleRelease`, `audit-manifest.sh` & `check-logging.sh` PASS)
 - **Remaining:**
-  - Persisted outbox retry/backoff policy and automatic flush on reconnect
-  - Multi-device BLE discovery & live 2-phone GATT Noise `XX` + messaging hardware verification
-  - Security hardening (edit profile, wipe UX, `adb` backup verification, release signing) and field testing
+  - On-device instrumented verification (`OutboxPersistenceInstrumentedTest`, `SettingsFlowTest`, `adb` backup check) and live multi-device BLE hardware matrix (Phases 1, 3–6)
+  - Release signing keystore setup (external to repo), owner threat-model review, and Phase 8 field testing
 
 ---
 
