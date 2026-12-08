@@ -50,15 +50,12 @@
     <string name="bt_state_ready_title">Bluetooth is ready</string>
     <string name="bt_state_ready_body">Your local identity and Bluetooth permissions are ready.</string>
     <string name="action_enable_bluetooth">Enable Bluetooth</string>
-    <string name="action_open_bt_settings">Open Bluetooth settings</string>
     <string name="action_check_again">Check again</string>
     <string name="action_continue">Continue</string>
 
-    <!-- Phase 2 post-onboarding summary screen -->
-    <string name="home_placeholder_title">Local identity ready</string>
+    <!-- Safety number & navigation strings -->
     <string name="home_safety_number_label">Your safety number</string>
     <string name="home_safety_number_note">Share or verify this number in person to confirm your cryptographic identity.</string>
-    <string name="home_next_phases_note">Discovery, connection requests, and encrypted chat will appear here in upcoming build phases.</string>
     <string name="action_navigate_back">Back</string>
 
     <!-- Top-level navigation & tabs (uiux.md §9.1) -->
