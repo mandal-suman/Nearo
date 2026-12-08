@@ -23,7 +23,7 @@ public class OnboardingFlowTest {
     public void resetLocalData() {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         NearoApp app = (NearoApp) ctx.getApplicationContext();
-        app.getContainer().getProfileRepository().deleteAllLocalData();
+        app.getContainer().resetAllLocalData();
     }
 
     @Test

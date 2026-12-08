@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.nearo.app.NearoApp;
 import com.nearo.app.crypto.IdentityManager;
 import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
@@ -37,6 +38,7 @@ import com.southernstorm.noise.protocol.DHState;
 import com.southernstorm.noise.protocol.Noise;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -58,9 +60,15 @@ public class OutboxPersistenceInstrumentedTest {
 
     private static final String TEST_ALIAS = "nearo_outbox_test_key";
 
+    @Before
+    public void prepareCleanState() {
+        cleanup();
+    }
+
     @After
     public void cleanup() {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ((NearoApp) ctx.getApplicationContext()).getContainer().resetAllLocalData();
         AppDatabase.deleteDatabaseFiles(ctx);
         new KeyStoreHelper(TEST_ALIAS).deleteKey();
         new File(ctx.getFilesDir(), "outbox_test_id.enc").delete();
@@ -104,9 +112,17 @@ public class OutboxPersistenceInstrumentedTest {
                 session1, contactRepo1, chatRepo1, exec1.msg(), clock, RetryPolicy.standard());
 
         CountDownLatch sentLatch = new CountDownLatch(2);
-        chat1.sendMessage(bobPub, "Queued 1", r -> sentLatch.countDown());
-        chat1.sendMessage(bobPub, "Queued 2", r -> sentLatch.countDown());
+        java.util.concurrent.atomic.AtomicReference<String> sendErr = new java.util.concurrent.atomic.AtomicReference<>();
+        chat1.sendMessage(bobPub, "Queued 1", r -> {
+            if (r.isFailure()) sendErr.set(r.getError() + ":" + r.getMessage());
+            sentLatch.countDown();
+        });
+        chat1.sendMessage(bobPub, "Queued 2", r -> {
+            if (r.isFailure()) sendErr.set(r.getError() + ":" + r.getMessage());
+            sentLatch.countDown();
+        });
         assertTrue(sentLatch.await(5, TimeUnit.SECONDS));
+        org.junit.Assert.assertNull("send1/2 failed: " + sendErr.get(), sendErr.get());
 
         // Drain DB executor before simulating process death
         CountDownLatch dbDrain1 = new CountDownLatch(1);
@@ -135,6 +151,12 @@ public class OutboxPersistenceInstrumentedTest {
         contactRepo2.preloadAsync();
         chatRepo2.preloadAsync();
 
+        Outcome<AppDatabase> db2Out = profileRepo2.getDatabase();
+        assertTrue("db2 failed: " + db2Out.getError() + " " + db2Out.getMessage(), db2Out.isSuccess());
+        int db2Contacts = db2Out.requireValue().contactDao().getAllSync().size();
+        assertEquals("db2 contacts missing right after reopen; passExists="
+                + new File(ctx.getFilesDir(), "outbox_test_db.enc").exists(), 1, db2Contacts);
+
         ConnectionSessionManager session2 = new ConnectionSessionManager(
                 aliceTransport2, exec2.msg(), clock, idMgr2::populateLocalKeyPair,
                 contactRepo2, () -> new FramePayloads.Profile("Alice", 0, ""), new RequestRateLimiter(clock));
@@ -152,8 +174,13 @@ public class OutboxPersistenceInstrumentedTest {
 
         // Queue a 3rd offline message after restart; seq must continue at 3 (not 1)
         CountDownLatch thirdLatch = new CountDownLatch(1);
-        chat2.sendMessage(bobPub, "Queued 3", r -> thirdLatch.countDown());
+        java.util.concurrent.atomic.AtomicReference<String> thirdErr = new java.util.concurrent.atomic.AtomicReference<>();
+        chat2.sendMessage(bobPub, "Queued 3", r -> {
+            if (r.isFailure()) thirdErr.set(r.getError() + ":" + r.getMessage());
+            thirdLatch.countDown();
+        });
         assertTrue(thirdLatch.await(5, TimeUnit.SECONDS));
+        org.junit.Assert.assertNull("send3 failed: " + thirdErr.get(), thirdErr.get());
 
         // Setup Bob endpoint
         InMemoryBobStores bobStores = new InMemoryBobStores();

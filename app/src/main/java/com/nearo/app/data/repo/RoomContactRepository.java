@@ -160,25 +160,23 @@ public final class RoomContactRepository implements ContactRepository {
         final String finalName = cleanName;
         final String finalBio = cleanBio;
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
+            if (profileRepository.runWithDatabase(db -> {
+                ContactEntity row = db.contactDao().findByPublicKey(publicKey);
+                if (row == null) {
+                    ContactEntity inserted = new ContactEntity(
+                            publicKey, fp, finalName, avatarId, finalBio,
+                            defaultTrustState, false, nowMs, nowMs);
+                    db.contactDao().insert(inserted);
+                } else {
+                    row.displayName = finalName;
+                    row.avatarId = avatarId;
+                    row.bio = finalBio;
+                    row.lastConnectedAt = nowMs;
+                    db.contactDao().update(row);
+                }
+            })) {
+                reloadFromDatabaseSync();
             }
-            AppDatabase db = dbOut.requireValue();
-            ContactEntity row = db.contactDao().findByPublicKey(publicKey);
-            if (row == null) {
-                ContactEntity inserted = new ContactEntity(
-                        publicKey, fp, finalName, avatarId, finalBio,
-                        defaultTrustState, false, nowMs, nowMs);
-                db.contactDao().insert(inserted);
-            } else {
-                row.displayName = finalName;
-                row.avatarId = avatarId;
-                row.bio = finalBio;
-                row.lastConnectedAt = nowMs;
-                db.contactDao().update(row);
-            }
-            reloadFromDatabaseSync();
         });
         return provisional;
     }
@@ -204,14 +202,15 @@ public final class RoomContactRepository implements ContactRepository {
             publishCaches();
         }
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
-            ContactEntity row = db.contactDao().findByPublicKey(publicKey);
-            if (row != null) {
-                db.contactDao().updateTrustState(row.id, TrustState.VERIFIED);
+            boolean[] updated = {false};
+            profileRepository.runWithDatabase(db -> {
+                ContactEntity row = db.contactDao().findByPublicKey(publicKey);
+                if (row != null) {
+                    db.contactDao().updateTrustState(row.id, TrustState.VERIFIED);
+                    updated[0] = true;
+                }
+            });
+            if (updated[0]) {
                 reloadFromDatabaseSync();
             }
         });
@@ -244,21 +243,19 @@ public final class RoomContactRepository implements ContactRepository {
         publishCaches();
 
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
+            if (profileRepository.runWithDatabase(db -> {
+                if (blocked) {
+                    db.blockedKeyDao().insert(new BlockedKeyEntity(publicKey, nowMs));
+                } else {
+                    db.blockedKeyDao().deleteByPublicKey(publicKey);
+                }
+                ContactEntity row = db.contactDao().findByPublicKey(publicKey);
+                if (row != null) {
+                    db.contactDao().setBlocked(row.id, blocked);
+                }
+            })) {
+                reloadFromDatabaseSync();
             }
-            AppDatabase db = dbOut.requireValue();
-            if (blocked) {
-                db.blockedKeyDao().insert(new BlockedKeyEntity(publicKey, nowMs));
-            } else {
-                db.blockedKeyDao().deleteByPublicKey(publicKey);
-            }
-            ContactEntity row = db.contactDao().findByPublicKey(publicKey);
-            if (row != null) {
-                db.contactDao().setBlocked(row.id, blocked);
-            }
-            reloadFromDatabaseSync();
         });
     }
 
@@ -270,12 +267,9 @@ public final class RoomContactRepository implements ContactRepository {
             publishCaches();
         }
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
+            if (profileRepository.runWithDatabase(db -> db.contactDao().deleteById(contactId))) {
+                reloadFromDatabaseSync();
             }
-            dbOut.requireValue().contactDao().deleteById(contactId);
-            reloadFromDatabaseSync();
         });
     }
 
@@ -313,33 +307,30 @@ public final class RoomContactRepository implements ContactRepository {
 
     private synchronized void reloadFromDatabaseSync() {
         try {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
-            List<ContactEntity> contactRows = db.contactDao().getAllSync();
-            List<BlockedKeyEntity> blockedRows = db.blockedKeyDao().getAllSync();
+            profileRepository.runWithDatabase(db -> {
+                List<ContactEntity> contactRows = db.contactDao().getAllSync();
+                List<BlockedKeyEntity> blockedRows = db.blockedKeyDao().getAllSync();
 
-            contactsByPubHex.clear();
-            contactsById.clear();
-            for (ContactEntity e : contactRows) {
-                Contact c = new Contact(
-                        e.id, e.publicKey, e.fingerprint, e.displayName, e.avatarId, e.bio,
-                        e.trustState, e.isBlocked, e.createdAt, e.lastConnectedAt);
-                contactsByPubHex.put(Hex.encode(e.publicKey), c);
-                contactsById.put(e.id, c);
-            }
+                contactsByPubHex.clear();
+                contactsById.clear();
+                for (ContactEntity e : contactRows) {
+                    Contact c = new Contact(
+                            e.id, e.publicKey, e.fingerprint, e.displayName, e.avatarId, e.bio,
+                            e.trustState, e.isBlocked, e.createdAt, e.lastConnectedAt);
+                    contactsByPubHex.put(Hex.encode(e.publicKey), c);
+                    contactsById.put(e.id, c);
+                }
 
-            blockedPubHexes.clear();
-            List<BlockedKey> blockedList = new ArrayList<>(blockedRows.size());
-            for (BlockedKeyEntity b : blockedRows) {
-                blockedPubHexes.add(Hex.encode(b.publicKey));
-                blockedList.add(new BlockedKey(b.publicKey, b.blockedAt));
-            }
+                blockedPubHexes.clear();
+                List<BlockedKey> blockedList = new ArrayList<>(blockedRows.size());
+                for (BlockedKeyEntity b : blockedRows) {
+                    blockedPubHexes.add(Hex.encode(b.publicKey));
+                    blockedList.add(new BlockedKey(b.publicKey, b.blockedAt));
+                }
 
-            blockedKeysLive.postValue(Collections.unmodifiableList(blockedList));
-            publishCaches();
+                blockedKeysLive.postValue(Collections.unmodifiableList(blockedList));
+                publishCaches();
+            });
         } finally {
             loadLatch.countDown();
         }

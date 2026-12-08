@@ -118,13 +118,9 @@ public final class RoomChatRepository implements ChatRepository {
             }
         }
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
+            if (profileRepository.runWithDatabase(db -> ensureConversationEntitySync(db, copy, 0L))) {
+                reloadFromDatabaseSync();
             }
-            AppDatabase db = dbOut.requireValue();
-            ensureConversationEntitySync(db, copy, 0L);
-            reloadFromDatabaseSync();
         });
     }
 
@@ -149,19 +145,17 @@ public final class RoomChatRepository implements ChatRepository {
             return;
         }
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
-            ContactEntity contact = db.contactDao().findByPublicKey(pub);
-            if (contact != null) {
-                ConversationEntity conv = db.conversationDao().findByContactId(contact.id);
-                if (conv != null) {
-                    db.conversationDao().clearUnread(conv.id);
+            if (profileRepository.runWithDatabase(db -> {
+                ContactEntity contact = db.contactDao().findByPublicKey(pub);
+                if (contact != null) {
+                    ConversationEntity conv = db.conversationDao().findByContactId(contact.id);
+                    if (conv != null) {
+                        db.conversationDao().clearUnread(conv.id);
+                    }
                 }
+            })) {
+                reloadFromDatabaseSync();
             }
-            reloadFromDatabaseSync();
         });
     }
 
@@ -189,20 +183,18 @@ public final class RoomChatRepository implements ChatRepository {
             return;
         }
         executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
-            ContactEntity contact = db.contactDao().findByPublicKey(pub);
-            if (contact != null) {
-                ConversationEntity conv = db.conversationDao().findByContactId(contact.id);
-                if (conv != null) {
-                    db.messageDao().deleteForConversation(conv.id);
-                    db.conversationDao().deleteById(conv.id);
+            if (profileRepository.runWithDatabase(db -> {
+                ContactEntity contact = db.contactDao().findByPublicKey(pub);
+                if (contact != null) {
+                    ConversationEntity conv = db.conversationDao().findByContactId(contact.id);
+                    if (conv != null) {
+                        db.messageDao().deleteForConversation(conv.id);
+                        db.conversationDao().deleteById(conv.id);
+                    }
                 }
+            })) {
+                reloadFromDatabaseSync();
             }
-            reloadFromDatabaseSync();
         });
     }
 
@@ -327,19 +319,14 @@ public final class RoomChatRepository implements ChatRepository {
             publishPeerAndListLocked(pubHex);
         }
 
-        executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
+        executors.db().execute(() -> profileRepository.runWithDatabase(db -> {
             long convId = ensureConversationEntitySync(db, keyCopy, message.getReceivedAt());
             if (convId <= 0L) {
                 return;
             }
             db.messageDao().insert(toEntity(convId, message));
             db.conversationDao().updateLastMessageAt(convId, message.getReceivedAt());
-        });
+        }));
     }
 
     @Override
@@ -408,18 +395,13 @@ public final class RoomChatRepository implements ChatRepository {
             }
         }
 
-        executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
+        executors.db().execute(() -> profileRepository.runWithDatabase(db -> {
             MessageEntity entity = db.messageDao().findByIdSync(messageIdHex);
             if (entity != null && canTransition(entity.state, newState)) {
                 db.messageDao().updateDeliveryState(
                         messageIdHex, newState, retryCount, nextRetryAt);
             }
-        });
+        }));
     }
 
     @Override
@@ -456,12 +438,7 @@ public final class RoomChatRepository implements ChatRepository {
             }
         }
         if (!updatedIds.isEmpty()) {
-            executors.db().execute(() -> {
-                Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-                if (dbOut.isFailure()) {
-                    return;
-                }
-                AppDatabase db = dbOut.requireValue();
+            executors.db().execute(() -> profileRepository.runWithDatabase(db -> {
                 for (String id : updatedIds) {
                     MessageEntity entity = db.messageDao().findByIdSync(id);
                     if (entity != null && entity.state == MessageState.SENDING) {
@@ -469,7 +446,7 @@ public final class RoomChatRepository implements ChatRepository {
                                 id, MessageState.QUEUED, entity.retryCount, 0L);
                     }
                 }
-            });
+            }));
         }
     }
 
@@ -554,12 +531,7 @@ public final class RoomChatRepository implements ChatRepository {
             publishPeerAndListLocked(pubHex);
         }
 
-        executors.db().execute(() -> {
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
+        executors.db().execute(() -> profileRepository.runWithDatabase(db -> {
             long convId = ensureConversationEntitySync(db, keyCopy, message.getReceivedAt());
             if (convId <= 0L) {
                 return;
@@ -572,7 +544,7 @@ public final class RoomChatRepository implements ChatRepository {
                     db.conversationDao().updateLastMessageAt(convId, message.getReceivedAt());
                 }
             }
-        });
+        }));
         return true;
     }
 
@@ -668,67 +640,64 @@ public final class RoomChatRepository implements ChatRepository {
             if (contactRepository instanceof RoomContactRepository) {
                 ((RoomContactRepository) contactRepository).ensureLoadedSync();
             }
-            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-            if (dbOut.isFailure()) {
-                return;
-            }
-            AppDatabase db = dbOut.requireValue();
-            List<ContactEntity> contacts = db.contactDao().getAllSync();
-            Map<Long, String> pubHexByContactId = new HashMap<>();
-            for (ContactEntity c : contacts) {
-                pubHexByContactId.put(c.id, Hex.encode(c.publicKey));
-            }
-            List<ConversationEntity> convEntities = db.conversationDao().getAllSync();
+            profileRepository.runWithDatabase(db -> {
+                List<ContactEntity> contacts = db.contactDao().getAllSync();
+                Map<Long, String> pubHexByContactId = new HashMap<>();
+                for (ContactEntity c : contacts) {
+                    pubHexByContactId.put(c.id, Hex.encode(c.publicKey));
+                }
+                List<ConversationEntity> convEntities = db.conversationDao().getAllSync();
 
-            synchronized (lock) {
-                boolean reconcileThisLoad = !reconciledSendingOnBoot;
-                reconciledSendingOnBoot = true;
-                for (ConversationEntity ce : convEntities) {
-                    String pubHex = pubHexByContactId.get(ce.contactId);
-                    if (pubHex == null) {
-                        continue;
-                    }
-                    conversationsByPubHex.put(
-                            pubHex,
-                            new Conversation(ce.id, ce.contactId, ce.lastMessageAt, ce.unreadCount));
-                    List<MessageEntity> msgEntities = db.messageDao().getForConversationSync(ce.id);
-                    List<Message> merged = new ArrayList<>(messagesByPubHex.getOrDefault(
-                            pubHex, Collections.emptyList()));
-                    for (MessageEntity me : msgEntities) {
-                        if (reconcileThisLoad && me.direction == MessageDirection.OUT
-                                && me.state == MessageState.SENDING) {
-                            me.state = MessageState.QUEUED;
-                            me.nextRetryAt = 0L;
-                            db.messageDao().updateDeliveryState(
-                                    me.id, MessageState.QUEUED, me.retryCount, 0L);
+                synchronized (lock) {
+                    boolean reconcileThisLoad = !reconciledSendingOnBoot;
+                    reconciledSendingOnBoot = true;
+                    for (ConversationEntity ce : convEntities) {
+                        String pubHex = pubHexByContactId.get(ce.contactId);
+                        if (pubHex == null) {
+                            continue;
                         }
-                        Message domain = toDomain(me);
-                        if (!messageOwnerPubHexById.containsKey(domain.getId())) {
-                            merged.add(domain);
-                            messageOwnerPubHexById.put(domain.getId(), pubHex);
+                        conversationsByPubHex.put(
+                                pubHex,
+                                new Conversation(ce.id, ce.contactId, ce.lastMessageAt, ce.unreadCount));
+                        List<MessageEntity> msgEntities = db.messageDao().getForConversationSync(ce.id);
+                        List<Message> merged = new ArrayList<>(messagesByPubHex.getOrDefault(
+                                pubHex, Collections.emptyList()));
+                        for (MessageEntity me : msgEntities) {
+                            if (reconcileThisLoad && me.direction == MessageDirection.OUT
+                                    && me.state == MessageState.SENDING) {
+                                me.state = MessageState.QUEUED;
+                                me.nextRetryAt = 0L;
+                                db.messageDao().updateDeliveryState(
+                                        me.id, MessageState.QUEUED, me.retryCount, 0L);
+                            }
+                            Message domain = toDomain(me);
+                            if (!messageOwnerPubHexById.containsKey(domain.getId())) {
+                                merged.add(domain);
+                                messageOwnerPubHexById.put(domain.getId(), pubHex);
+                            }
+                        }
+                        sortMessagesInPlace(merged);
+                        messagesByPubHex.put(pubHex, merged);
+                        long dbOutMax = db.messageDao().getMaxOutgoingSeq(ce.id);
+                        if (dbOutMax > maxOutgoingSeqByPubHex.getOrDefault(pubHex, 0L)) {
+                            maxOutgoingSeqByPubHex.put(pubHex, dbOutMax);
+                        }
+                        long dbInMax = db.messageDao().getMaxIncomingSeq(ce.id);
+                        if (dbInMax > maxInboundSeqByPubHex.getOrDefault(pubHex, 0L)) {
+                            maxInboundSeqByPubHex.put(pubHex, dbInMax);
                         }
                     }
-                    sortMessagesInPlace(merged);
-                    messagesByPubHex.put(pubHex, merged);
-                    long dbOutMax = db.messageDao().getMaxOutgoingSeq(ce.id);
-                    if (dbOutMax > maxOutgoingSeqByPubHex.getOrDefault(pubHex, 0L)) {
-                        maxOutgoingSeqByPubHex.put(pubHex, dbOutMax);
+                    for (String pubHex : new ArrayList<>(conversationsByPubHex.keySet())) {
+                        MutableLiveData<List<Message>> live = messageLiveMap.get(pubHex);
+                        if (live != null) {
+                            live.postValue(Collections.unmodifiableList(
+                                    new ArrayList<>(messagesByPubHex.getOrDefault(
+                                            pubHex, Collections.emptyList()))));
+                        }
                     }
-                    long dbInMax = db.messageDao().getMaxIncomingSeq(ce.id);
-                    if (dbInMax > maxInboundSeqByPubHex.getOrDefault(pubHex, 0L)) {
-                        maxInboundSeqByPubHex.put(pubHex, dbInMax);
-                    }
+                    publishSnapshotsLocked();
                 }
-                for (String pubHex : new ArrayList<>(conversationsByPubHex.keySet())) {
-                    MutableLiveData<List<Message>> live = messageLiveMap.get(pubHex);
-                    if (live != null) {
-                        live.postValue(Collections.unmodifiableList(
-                                new ArrayList<>(messagesByPubHex.getOrDefault(
-                                        pubHex, Collections.emptyList()))));
-                    }
-                }
-                publishSnapshotsLocked();
-            }
+            });
         } finally {
             loadLatch.countDown();
         }

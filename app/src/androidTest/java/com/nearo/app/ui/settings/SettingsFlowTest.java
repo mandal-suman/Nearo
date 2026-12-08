@@ -80,6 +80,8 @@ public class SettingsFlowTest {
                     .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
 
             // Delete all local data -> wipes DB/keys/prefs and returns to OnboardingWelcome
+            Espresso.onView(ViewMatchers.withId(R.id.settingsScrollView))
+                    .perform(ViewActions.swipeUp());
             Espresso.onView(ViewMatchers.withId(R.id.rowDeleteAllData))
                     .perform(ViewActions.scrollTo(), ViewActions.click());
             Espresso.onView(ViewMatchers.withText(R.string.action_delete_all_data))
