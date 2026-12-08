@@ -4,6 +4,8 @@ All notable milestone versions for **Nearo** are documented here following [Keep
 
 ## [Unreleased]
 
+## [v0.9.0-alpha] - 2026-12-08
+
 ### Added & Changed
 - **Phase 8 Release Distribution & Field-Test Prep:**
   - Wired optional external release signing (`keystore.properties` or `NEARO_KEYSTORE_*` environment variables) into `app/build.gradle.kts` alongside [keystore.properties.example](keystore.properties.example) without committing secrets or breaking unsigned CI builds.
@@ -84,7 +86,8 @@ All notable milestone versions for **Nearo** are documented here following [Keep
 ### Added
 - Initial Android Java project setup (`minSdk 31`, `compileSdk 37`, Java 17, ViewBinding, version catalog), `NearoApp`, `AppContainer`, named executors (`nearo-ble`, `nearo-msg`, `nearo-db`), `Outcome`/`ErrorCode`, `NLog`, `Clock`, `tools/audit-manifest.sh`, and `tools/check-logging.sh`.
 
-[Unreleased]: https://github.com/mandal-suman/Nearo/compare/v0.8.0-alpha...HEAD
+[Unreleased]: https://github.com/mandal-suman/Nearo/compare/v0.9.0-alpha...HEAD
+[v0.9.0-alpha]: https://github.com/mandal-suman/Nearo/compare/v0.8.0-alpha...v0.9.0-alpha
 [v0.8.0-alpha]: https://github.com/mandal-suman/Nearo/compare/v0.7.0-alpha...v0.8.0-alpha
 [v0.7.0-alpha]: https://github.com/mandal-suman/Nearo/compare/v0.6.0-alpha...v0.7.0-alpha
 [v0.6.0-alpha]: https://github.com/mandal-suman/Nearo/compare/v0.5.0-alpha...v0.6.0-alpha

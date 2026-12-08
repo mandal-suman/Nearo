@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/mandal-suman/Nearo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mandal-suman/Nearo/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.8.0--alpha-171717?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.9.0--alpha-171717?style=flat-square" />
   <img alt="Android API" src="https://img.shields.io/badge/Android-API%2031%2B%20(target%2037)-171717?style=flat-square&logo=android&logoColor=white" />
   <img alt="Java" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
   <img alt="Transport" src="https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white" />
@@ -133,7 +133,7 @@ Domain & Messaging (DiscoverySessionManager, ConnectionSessionManager, NoiseSess
 
 ## Milestone & Verification Status
 
-Current baseline: **`v0.8.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md) for detailed release notes).
+Current baseline: **`v0.9.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md) for detailed release notes).
 
 | Verification Check | Latest Observed Result |
 |---|---|
@@ -188,7 +188,7 @@ CI runs automatically on pushes to `main`, `feat/**`, `fix/**`, `chore/**` and p
 
 - **Branches:** `main` (verified milestone baseline), `feat/<scope>`, `fix/<scope>`, `chore/<scope>`, `docs/<scope>`, `spike/<scope>`
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
-- **Releases & Tags:** Annotated semantic version tags (`v0.1.0` through `v0.8.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Releases & Tags:** Annotated semantic version tags (`v0.1.0` through `v0.9.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
 - **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) for package boundaries, threading rules, and pre-PR verification
 - **Security:** Read [SECURITY.md](SECURITY.md) for cryptographic guarantees, accepted v1.0 limitations, and responsible disclosure
 

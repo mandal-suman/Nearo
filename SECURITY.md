@@ -21,8 +21,8 @@ Nearo is built around enforceable privacy and cryptographic guarantees. If you d
 
 | Version | Status |
 |---|---|
-| `v0.8.0-alpha` (`main`) | Active pre-release development (not yet audited for production use) |
-| `< v0.8.0-alpha` | Unsupported |
+| `v0.9.0-alpha` (`main`) | Active pre-release development (not yet audited for production use) |
+| `< v0.9.0-alpha` | Unsupported |
 
 ## Reporting a Vulnerability
 
