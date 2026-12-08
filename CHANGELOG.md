@@ -2,6 +2,15 @@
 
 All notable milestone versions for Nearo are documented here and tagged in Git.
 
+## [v0.8.0-alpha] - 2026-12-08
+
+### Changed
+- **Release & Field-Test Readiness:**
+  - Synced `NearoForegroundService` lifecycle with `DiscoverySessionManager` multi-observer state updates (`addObserver`/`removeObserver`) so the persistent notification automatically updates when discoverability changes and demotes/stops cleanly when a discovery session auto-pauses at timeout.
+  - Guarded `QrScanFragment` UI-thread frame callback against detached-fragment `IllegalStateException` during rapid back navigation.
+  - Isolated the Phase 1 BLE spike (`SpikeActivity`, `SpikeBleService`, `activity_spike.xml`, spike strings) into `app/src/debug/` with a release no-op `DebugToolsEntry` stub so release APKs contain zero spike/test activities, services, or strings.
+  - Enabled full-app R8 optimization (`optimization { enable = true }`) with documented keep rules in `rules.keep` and `-assumenosideeffects` on `NLog`, verified via `mapping.txt` (`NLog` stripped from release DEX, zero spike entries in release manifest, `74/74` JVM tests, `lint` `0` errors, `tools/audit-manifest.sh` PASS, `tools/check-logging.sh` PASS).
+
 ## [v0.7.0-alpha] - 2026-12-08
 
 ### Added
