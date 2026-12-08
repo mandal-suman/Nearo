@@ -13,8 +13,10 @@ import com.nearo.app.transport.TransportState;
 import com.nearo.app.util.Clock;
 import com.nearo.app.util.ErrorCode;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -42,7 +44,7 @@ public final class DiscoverySessionManager implements Transport.Listener {
     private long sessionTimeoutMs;
     private final long rotationIntervalMs;
 
-    @Nullable private StateObserver observer;
+    private final List<StateObserver> observers = new ArrayList<>();
 
     private DiscoverySessionState.Status status = DiscoverySessionState.Status.INITIAL;
     private boolean discoverable = false;
@@ -82,9 +84,27 @@ public final class DiscoverySessionManager implements Transport.Listener {
 
     public void setObserver(@Nullable StateObserver observer) {
         msgExecutor.execute(() -> {
-            this.observer = observer;
+            observers.clear();
+            if (observer != null) {
+                observers.add(observer);
+            }
             publish();
         });
+    }
+
+    public void addObserver(@NonNull StateObserver observer) {
+        Objects.requireNonNull(observer);
+        msgExecutor.execute(() -> {
+            if (!observers.contains(observer)) {
+                observers.add(observer);
+            }
+            publishTo(observer, buildSnapshot());
+        });
+    }
+
+    public void removeObserver(@NonNull StateObserver observer) {
+        Objects.requireNonNull(observer);
+        msgExecutor.execute(() -> observers.remove(observer));
     }
 
     public void updateEnvironment(boolean advertisingSupported, @Nullable DiscoverySessionState.Status envError) {
@@ -348,13 +368,21 @@ public final class DiscoverySessionManager implements Transport.Listener {
     }
 
     private void publish() {
-        if (observer == null) {
+        if (observers.isEmpty()) {
             return;
         }
+        DiscoverySessionState snapshot = buildSnapshot();
+        for (StateObserver obs : new ArrayList<>(observers)) {
+            publishTo(obs, snapshot);
+        }
+    }
+
+    @NonNull
+    private DiscoverySessionState buildSnapshot() {
         long remaining = (status == DiscoverySessionState.Status.DISCOVERING)
                 ? Math.max(0L, sessionDeadlineMonoMs - clock.monotonicMillis())
                 : 0L;
-        observer.onStateChanged(new DiscoverySessionState(
+        return new DiscoverySessionState(
                 status,
                 discoverable,
                 advertisingSupported,
@@ -363,7 +391,13 @@ public final class DiscoverySessionManager implements Transport.Listener {
                 status == DiscoverySessionState.Status.INITIAL
                         ? Collections.emptyList()
                         : aggregator.snapshot(),
-                lastError));
+                lastError);
+    }
+
+    private static void publishTo(
+            @NonNull StateObserver obs,
+            @NonNull DiscoverySessionState snapshot) {
+        obs.onStateChanged(snapshot);
     }
 
     @Nullable

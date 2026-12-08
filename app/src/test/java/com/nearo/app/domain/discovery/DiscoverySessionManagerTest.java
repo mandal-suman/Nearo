@@ -232,4 +232,41 @@ public class DiscoverySessionManagerTest {
         clock.nowMs += 30_001L;
         assertTrue(guard.tryAcquire());
     }
+
+    @Test
+    public void multipleObserversAndDynamicTimeout_notifyBothAndHonorUpdatedTimeout() {
+        VirtualClock clock = new VirtualClock();
+        VirtualScheduler scheduler = new VirtualScheduler(clock);
+        FakeTransport.Network network = new FakeTransport.Network(clock, 7L);
+        FakeTransport transport = network.createEndpoint("Alice");
+        AtomicInteger idCounter = new AtomicInteger(1);
+
+        DiscoverySessionManager manager = new DiscoverySessionManager(
+                transport,
+                scheduler,
+                clock,
+                () -> new byte[]{(byte) idCounter.getAndIncrement(), 0, 0, 0, 0, 0, 0, 1},
+                new SightingAggregator(clock),
+                10 * 60_000L,
+                15 * 60_000L);
+
+        AtomicReference<DiscoverySessionState> obs1 = new AtomicReference<>();
+        AtomicReference<DiscoverySessionState> obs2 = new AtomicReference<>();
+        DiscoverySessionManager.StateObserver listener1 = obs1::set;
+        DiscoverySessionManager.StateObserver listener2 = obs2::set;
+
+        manager.addObserver(listener1);
+        manager.addObserver(listener2);
+        manager.startSession();
+        manager.setSessionTimeoutMinutes(5);
+
+        assertEquals(DiscoverySessionState.Status.DISCOVERING, obs1.get().getStatus());
+        assertEquals(DiscoverySessionState.Status.DISCOVERING, obs2.get().getStatus());
+
+        // Removing listener1 leaves listener2 active
+        manager.removeObserver(listener1);
+        scheduler.advanceAndRun(5 * 60_000L);
+        assertEquals(DiscoverySessionState.Status.DISCOVERING, obs1.get().getStatus());
+        assertEquals(DiscoverySessionState.Status.PAUSED, obs2.get().getStatus());
+    }
 }

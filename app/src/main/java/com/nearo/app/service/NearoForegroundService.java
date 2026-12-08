@@ -11,7 +11,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Binder;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,6 +24,7 @@ import com.nearo.app.AppContainer;
 import com.nearo.app.MainActivity;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
+import com.nearo.app.domain.discovery.DiscoverySessionManager;
 import com.nearo.app.domain.discovery.DiscoverySessionState;
 import com.nearo.app.transport.ble.BleCapabilityChecker;
 import com.nearo.app.util.NLog;
@@ -49,9 +52,32 @@ public class NearoForegroundService extends Service {
     }
 
     private final IBinder binder = new LocalBinder();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private AppContainer container;
     private boolean receiverRegistered = false;
     private boolean foregroundActive = false;
+    private boolean wasDiscovering = false;
+    @Nullable private Boolean lastNotifiedDiscoverable = null;
+
+    private final DiscoverySessionManager.StateObserver discoveryObserver = state ->
+            mainHandler.post(() -> {
+                if (!foregroundActive) {
+                    return;
+                }
+                boolean discovering = state.getStatus() == DiscoverySessionState.Status.DISCOVERING;
+                if (discovering) {
+                    wasDiscovering = true;
+                    if (lastNotifiedDiscoverable == null
+                            || lastNotifiedDiscoverable != state.isDiscoverable()) {
+                        lastNotifiedDiscoverable = state.isDiscoverable();
+                        updateNotification(state.isDiscoverable());
+                    }
+                } else if (wasDiscovering) {
+                    wasDiscovering = false;
+                    lastNotifiedDiscoverable = null;
+                    demoteAndStop();
+                }
+            });
 
     private final BroadcastReceiver bluetoothStateReceiver = new BroadcastReceiver() {
         @Override
@@ -86,6 +112,7 @@ public class NearoForegroundService extends Service {
                 new IntentFilter(BleCapabilityChecker.ACTION_BLUETOOTH_STATE_CHANGED),
                 ContextCompat.RECEIVER_NOT_EXPORTED);
         receiverRegistered = true;
+        container.getDiscoveryManager().addObserver(discoveryObserver);
     }
 
     @Override
@@ -110,8 +137,10 @@ public class NearoForegroundService extends Service {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        lastNotifiedDiscoverable = discoverable;
 
         if (ACTION_START_DISCOVERY.equals(action)) {
+            wasDiscovering = false;
             container.getDiscoveryManager().startSession();
         }
         return START_NOT_STICKY;
@@ -143,6 +172,8 @@ public class NearoForegroundService extends Service {
 
     @Override
     public void onDestroy() {
+        container.getDiscoveryManager().removeObserver(discoveryObserver);
+        mainHandler.removeCallbacksAndMessages(null);
         if (receiverRegistered) {
             unregisterReceiver(bluetoothStateReceiver);
             receiverRegistered = false;
@@ -150,6 +181,8 @@ public class NearoForegroundService extends Service {
         container.getDiscoveryManager().stopSession();
         container.getBleTransport().closeAllGatt();
         foregroundActive = false;
+        wasDiscovering = false;
+        lastNotifiedDiscoverable = null;
         super.onDestroy();
     }
 

@@ -23,6 +23,8 @@ public final class DiscoveryViewModel extends ViewModel {
     private final LocalSettingsStore settingsStore;
     private final MutableLiveData<DiscoverySessionState> stateLiveData = new MutableLiveData<>();
 
+    private final DiscoverySessionManager.StateObserver stateObserver = stateLiveData::postValue;
+
     public DiscoveryViewModel(
             @NonNull DiscoverySessionManager discoveryManager,
             @NonNull LocalSettingsStore settingsStore) {
@@ -30,7 +32,7 @@ public final class DiscoveryViewModel extends ViewModel {
         this.settingsStore = Objects.requireNonNull(settingsStore);
         stateLiveData.setValue(DiscoverySessionState.initial(
                 settingsStore.isDiscoverable(), true));
-        discoveryManager.setObserver(stateLiveData::postValue);
+        discoveryManager.addObserver(stateObserver);
     }
 
     @NonNull
@@ -63,7 +65,7 @@ public final class DiscoveryViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
-        discoveryManager.setObserver(null);
+        discoveryManager.removeObserver(stateObserver);
         super.onCleared();
     }
 

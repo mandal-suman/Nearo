@@ -25,7 +25,6 @@ import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.databinding.FragmentSettingsBinding;
 import com.nearo.app.domain.model.LocalProfile;
 import com.nearo.app.service.NearoForegroundService;
-import com.nearo.app.spike.SpikeActivity;
 import com.nearo.app.ui.common.AvatarCatalog;
 import com.nearo.app.ui.onboarding.OnboardingViewModel;
 import com.nearo.app.ui.onboarding.ProfileSetupFragment;
@@ -117,11 +116,7 @@ public class SettingsFragment extends Fragment {
         binding.settingsAboutVersion.setText(
                 getString(R.string.settings_about_version, BuildConfig.VERSION_NAME));
 
-        if (BuildConfig.DEBUG) {
-            binding.btnOpenSpike.setVisibility(View.VISIBLE);
-            binding.btnOpenSpike.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), SpikeActivity.class)));
-        }
+        DebugToolsEntry.bindSpikeButton(binding.btnOpenSpike);
     }
 
     private void observeViewModels() {

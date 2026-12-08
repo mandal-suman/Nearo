@@ -1,12 +1,18 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Project-specific R8 optimization & keep rules for release builds.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Strip debug-only NLog calls and their message string allocations from release DEX.
+-assumenosideeffects class com.nearo.app.util.NLog {
+    public static void v(...);
+    public static void d(...);
+    public static void i(...);
+    public static void w(...);
+    public static void e(...);
+}
+
+# Room @Database / @Entity / @Dao classes instantiated via generated AppDatabase_Impl.
+-keep class com.nearo.app.data.db.AppDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase
+-dontwarn androidx.room.**
+
+# Pure-Java Noise protocol implementation (no reflection, keep public API intact).
+-keep class com.southernstorm.noise.** { *; }

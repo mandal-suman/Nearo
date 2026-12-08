@@ -35,15 +35,6 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
-        <service
-            android:name=".spike.SpikeBleService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
-
-        <activity
-            android:name=".spike.SpikeActivity"
-            android:exported="false" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

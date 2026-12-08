@@ -198,7 +198,10 @@ public class QrScanFragment extends Fragment {
             yBuf.get(yBytes);
             String raw = QrBitmapCodec.decodeYuvPlane(yBytes, image.getWidth(), image.getHeight());
             if (raw != null) {
-                requireActivity().runOnUiThread(() -> onQrDecoded(raw));
+                android.app.Activity activity = getActivity();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> onQrDecoded(raw));
+                }
             }
         } finally {
             image.close();
