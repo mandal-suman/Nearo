@@ -1,5 +1,7 @@
 package com.nearo.app.data.repo;
 
+import android.os.Looper;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
@@ -25,6 +27,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Encrypted Room-backed {@link ContactRepository} with an in-memory synchronized snapshot cache
@@ -46,6 +50,7 @@ public final class RoomContactRepository implements ContactRepository {
     private final Set<String> blockedPubHexes = ConcurrentHashMap.newKeySet();
 
     private volatile boolean initialized = false;
+    private volatile CountDownLatch loadLatch = new CountDownLatch(1);
 
     public RoomContactRepository(
             @NonNull LocalProfileRepository profileRepository,
@@ -68,6 +73,25 @@ public final class RoomContactRepository implements ContactRepository {
         return blockedKeysLive;
     }
 
+    public void preloadAsync() {
+        ensureLoadedAsync();
+    }
+
+    /**
+     * Loads contacts synchronously on the caller's background thread if not yet initialized.
+     * Safe to invoke from {@code nearo-db} without deadlocking the single-thread executor.
+     */
+    public void ensureLoadedSync() {
+        if (!initialized) {
+            synchronized (this) {
+                if (!initialized) {
+                    initialized = true;
+                    reloadFromDatabaseSync();
+                }
+            }
+        }
+    }
+
     @Override
     public void refreshFromDatabase() {
         executors.db().execute(this::reloadFromDatabaseSync);
@@ -78,24 +102,29 @@ public final class RoomContactRepository implements ContactRepository {
         contactsById.clear();
         blockedPubHexes.clear();
         initialized = false;
+        loadLatch.countDown();
+        loadLatch = new CountDownLatch(1);
         activeContactsLive.postValue(Collections.emptyList());
         blockedKeysLive.postValue(Collections.emptyList());
     }
 
     @Override
     public boolean isBlocked(@NonNull byte[] publicKey) {
+        awaitLoadedIfBackground();
         return blockedPubHexes.contains(Hex.encode(publicKey));
     }
 
     @Nullable
     @Override
     public Contact findByPublicKey(@NonNull byte[] publicKey) {
+        awaitLoadedIfBackground();
         return contactsByPubHex.get(Hex.encode(publicKey));
     }
 
     @Nullable
     @Override
     public Contact findById(long contactId) {
+        awaitLoadedIfBackground();
         return contactsById.get(contactId);
     }
 
@@ -252,39 +281,68 @@ public final class RoomContactRepository implements ContactRepository {
 
     private void ensureLoadedAsync() {
         if (!initialized) {
-            initialized = true;
-            refreshFromDatabase();
+            synchronized (this) {
+                if (!initialized) {
+                    initialized = true;
+                    executors.db().execute(this::reloadFromDatabaseSync);
+                }
+            }
+        }
+    }
+
+    private void awaitLoadedIfBackground() {
+        ensureLoadedAsync();
+        if (isMainThread()) {
+            return;
+        }
+        try {
+            loadLatch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static boolean isMainThread() {
+        try {
+            Looper main = Looper.getMainLooper();
+            return main != null && Looper.myLooper() == main;
+        } catch (RuntimeException ignored) {
+            return false;
         }
     }
 
     private synchronized void reloadFromDatabaseSync() {
-        Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
-        if (dbOut.isFailure()) {
-            return;
-        }
-        AppDatabase db = dbOut.requireValue();
-        List<ContactEntity> contactRows = db.contactDao().getAllSync();
-        List<BlockedKeyEntity> blockedRows = db.blockedKeyDao().getAllSync();
+        try {
+            Outcome<AppDatabase> dbOut = profileRepository.getDatabase();
+            if (dbOut.isFailure()) {
+                return;
+            }
+            AppDatabase db = dbOut.requireValue();
+            List<ContactEntity> contactRows = db.contactDao().getAllSync();
+            List<BlockedKeyEntity> blockedRows = db.blockedKeyDao().getAllSync();
 
-        contactsByPubHex.clear();
-        contactsById.clear();
-        for (ContactEntity e : contactRows) {
-            Contact c = new Contact(
-                    e.id, e.publicKey, e.fingerprint, e.displayName, e.avatarId, e.bio,
-                    e.trustState, e.isBlocked, e.createdAt, e.lastConnectedAt);
-            contactsByPubHex.put(Hex.encode(e.publicKey), c);
-            contactsById.put(e.id, c);
-        }
+            contactsByPubHex.clear();
+            contactsById.clear();
+            for (ContactEntity e : contactRows) {
+                Contact c = new Contact(
+                        e.id, e.publicKey, e.fingerprint, e.displayName, e.avatarId, e.bio,
+                        e.trustState, e.isBlocked, e.createdAt, e.lastConnectedAt);
+                contactsByPubHex.put(Hex.encode(e.publicKey), c);
+                contactsById.put(e.id, c);
+            }
 
-        blockedPubHexes.clear();
-        List<BlockedKey> blockedList = new ArrayList<>(blockedRows.size());
-        for (BlockedKeyEntity b : blockedRows) {
-            blockedPubHexes.add(Hex.encode(b.publicKey));
-            blockedList.add(new BlockedKey(b.publicKey, b.blockedAt));
-        }
+            blockedPubHexes.clear();
+            List<BlockedKey> blockedList = new ArrayList<>(blockedRows.size());
+            for (BlockedKeyEntity b : blockedRows) {
+                blockedPubHexes.add(Hex.encode(b.publicKey));
+                blockedList.add(new BlockedKey(b.publicKey, b.blockedAt));
+            }
 
-        blockedKeysLive.postValue(Collections.unmodifiableList(blockedList));
-        publishCaches();
+            blockedKeysLive.postValue(Collections.unmodifiableList(blockedList));
+            publishCaches();
+        } finally {
+            loadLatch.countDown();
+        }
     }
 
     private void publishCaches() {

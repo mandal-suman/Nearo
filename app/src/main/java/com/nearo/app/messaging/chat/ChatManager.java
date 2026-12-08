@@ -11,6 +11,7 @@ import com.nearo.app.messaging.frame.Frame;
 import com.nearo.app.messaging.frame.FramePayloads;
 import com.nearo.app.messaging.frame.FrameType;
 import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.messaging.outbox.RetryPolicy;
 import com.nearo.app.messaging.session.ConnectionSessionManager;
 import com.nearo.app.messaging.session.ContactStore;
 import com.nearo.app.transport.Callback;
@@ -36,14 +37,20 @@ import java.util.concurrent.ScheduledExecutorService;
  */
 public final class ChatManager {
 
+    public interface OutboxHook {
+        void onOutboxActivity(@NonNull byte[] peerPublicKey, long nextCheckAtMs);
+    }
+
     private final ConnectionSessionManager sessionManager;
     private final ContactStore contactStore;
     private final MessageStore messageStore;
     private final ScheduledExecutorService msgExecutor;
     private final Clock clock;
+    private final RetryPolicy retryPolicy;
     private final SecureRandom random = new SecureRandom();
 
     private final Map<String, ReplayWindow> replayWindowsByPubHex = new HashMap<>();
+    @Nullable private OutboxHook outboxHook;
 
     private int rejectedDuplicateCount = 0;
     private int rejectedOutOfWindowCount = 0;
@@ -84,12 +91,36 @@ public final class ChatManager {
             @NonNull MessageStore messageStore,
             @NonNull ScheduledExecutorService msgExecutor,
             @NonNull Clock clock) {
+        this(sessionManager, contactStore, messageStore, msgExecutor, clock, RetryPolicy.noAutoRetry());
+    }
+
+    public ChatManager(
+            @NonNull ConnectionSessionManager sessionManager,
+            @NonNull ContactStore contactStore,
+            @NonNull MessageStore messageStore,
+            @NonNull ScheduledExecutorService msgExecutor,
+            @NonNull Clock clock,
+            @NonNull RetryPolicy retryPolicy) {
         this.sessionManager = Objects.requireNonNull(sessionManager);
         this.contactStore = Objects.requireNonNull(contactStore);
         this.messageStore = Objects.requireNonNull(messageStore);
         this.msgExecutor = Objects.requireNonNull(msgExecutor);
         this.clock = Objects.requireNonNull(clock);
+        this.retryPolicy = Objects.requireNonNull(retryPolicy);
         this.sessionManager.addListener(sessionListener);
+    }
+
+    public void setOutboxHook(@Nullable OutboxHook outboxHook) {
+        msgExecutor.execute(() -> this.outboxHook = outboxHook);
+    }
+
+    public void clearReplayWindows() {
+        msgExecutor.execute(() -> {
+            replayWindowsByPubHex.clear();
+            rejectedDuplicateCount = 0;
+            rejectedOutOfWindowCount = 0;
+            rejectedMalformedCount = 0;
+        });
     }
 
     public void shutdown() {
@@ -154,11 +185,14 @@ public final class ChatManager {
 
             messageStore.saveOutgoingMessage(keyCopy, queued);
             if (!sessionManager.isAcceptedLinkActive(keyCopy)) {
+                if (outboxHook != null) {
+                    outboxHook.onOutboxActivity(keyCopy, now);
+                }
                 deliverCallback(callback, Outcome.success(queued));
                 return;
             }
 
-            transmitEncodedMessage(keyCopy, queued, wirePayload.requireValue(), callback);
+            transmitEncodedMessage(keyCopy, queued, wirePayload.requireValue(), false, callback);
         });
     }
 
@@ -169,6 +203,25 @@ public final class ChatManager {
     public void retryMessage(
             @NonNull byte[] peerPublicKey,
             @NonNull String messageIdHex,
+            @Nullable Callback<Message> callback) {
+        resendInternal(peerPublicKey, messageIdHex, true, callback);
+    }
+
+    /**
+     * Transmits an existing un-delivered outgoing message as part of persisted outbox flush or
+     * scheduled backoff retry, preserving its {@code id}, {@code seq}, and retry counter.
+     */
+    public void resendExistingMessage(
+            @NonNull byte[] peerPublicKey,
+            @NonNull String messageIdHex,
+            @Nullable Callback<Message> callback) {
+        resendInternal(peerPublicKey, messageIdHex, false, callback);
+    }
+
+    private void resendInternal(
+            @NonNull byte[] peerPublicKey,
+            @NonNull String messageIdHex,
+            boolean resetRetries,
             @Nullable Callback<Message> callback) {
         Objects.requireNonNull(peerPublicKey);
         Objects.requireNonNull(messageIdHex);
@@ -207,7 +260,7 @@ public final class ChatManager {
                 deliverCallback(callback, Outcome.failure(ErrorCode.INVALID_INPUT, "encode_failed"));
                 return;
             }
-            transmitEncodedMessage(keyCopy, existing, wirePayload.requireValue(), callback);
+            transmitEncodedMessage(keyCopy, existing, wirePayload.requireValue(), resetRetries, callback);
         });
     }
 
@@ -227,18 +280,37 @@ public final class ChatManager {
             @NonNull byte[] keyCopy,
             @NonNull Message msg,
             @NonNull byte[] wirePayload,
+            boolean resetRetries,
             @Nullable Callback<Message> callback) {
-        if (msg.getState() == MessageState.QUEUED || msg.getState() == MessageState.FAILED) {
-            messageStore.updateOutgoingState(keyCopy, msg.getId(), MessageState.SENDING);
-        }
+        int currentRetries = resetRetries ? 0 : msg.getRetryCount();
+        messageStore.updateOutgoingDelivery(
+                keyCopy, msg.getId(), MessageState.SENDING, currentRetries, 0L);
         sessionManager.sendEncryptedFrame(keyCopy, FrameType.MESSAGE, wirePayload, result ->
                 msgExecutor.execute(() -> {
                     if (result.isSuccess()) {
-                        messageStore.updateOutgoingState(keyCopy, msg.getId(), MessageState.SENT);
+                        long now = clock.currentTimeMillis();
+                        long ackDeadline = retryPolicy.ackDeadline(now);
+                        messageStore.updateOutgoingDelivery(
+                                keyCopy, msg.getId(), MessageState.SENT, currentRetries, ackDeadline);
+                        if (ackDeadline > 0L && outboxHook != null) {
+                            outboxHook.onOutboxActivity(keyCopy, ackDeadline);
+                        }
                         Message latest = messageStore.findMessageForPeer(keyCopy, msg.getId());
                         deliverCallback(callback, Outcome.success(latest != null ? latest : msg));
                     } else {
-                        messageStore.updateOutgoingState(keyCopy, msg.getId(), MessageState.FAILED);
+                        if (retryPolicy.canRetry(currentRetries)) {
+                            int nextCount = currentRetries + 1;
+                            long nextRetryAt = retryPolicy.nextRetryAt(
+                                    currentRetries, clock.currentTimeMillis());
+                            messageStore.updateOutgoingDelivery(
+                                    keyCopy, msg.getId(), MessageState.QUEUED, nextCount, nextRetryAt);
+                            if (outboxHook != null) {
+                                outboxHook.onOutboxActivity(keyCopy, nextRetryAt);
+                            }
+                        } else {
+                            messageStore.updateOutgoingDelivery(
+                                    keyCopy, msg.getId(), MessageState.FAILED, currentRetries, 0L);
+                        }
                         deliverCallback(callback, Outcome.failure(
                                 result.getError() != null
                                         ? result.getError()

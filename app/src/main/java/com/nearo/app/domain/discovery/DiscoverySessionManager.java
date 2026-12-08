@@ -39,7 +39,7 @@ public final class DiscoverySessionManager implements Transport.Listener {
     private final EphemeralIdGenerator idGenerator;
     private final SightingAggregator aggregator;
     private final ScanThrottleGuard throttleGuard;
-    private final long sessionTimeoutMs;
+    private long sessionTimeoutMs;
     private final long rotationIntervalMs;
 
     @Nullable private StateObserver observer;
@@ -157,6 +157,22 @@ public final class DiscoverySessionManager implements Transport.Listener {
             status = DiscoverySessionState.Status.INITIAL;
             lastError = null;
             publish();
+        });
+    }
+
+    public void setSessionTimeoutMinutes(int minutes) {
+        long newTimeoutMs = Math.max(1, minutes) * 60_000L;
+        msgExecutor.execute(() -> {
+            this.sessionTimeoutMs = newTimeoutMs;
+            if (status == DiscoverySessionState.Status.DISCOVERING) {
+                sessionDeadlineMonoMs = clock.monotonicMillis() + newTimeoutMs;
+                if (timeoutFuture != null) {
+                    timeoutFuture.cancel(false);
+                }
+                timeoutFuture = msgExecutor.schedule(
+                        this::onSessionTimeout, sessionTimeoutMs, TimeUnit.MILLISECONDS);
+                publish();
+            }
         });
     }
 

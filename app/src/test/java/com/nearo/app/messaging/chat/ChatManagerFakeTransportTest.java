@@ -185,6 +185,21 @@ public class ChatManagerFakeTransportTest {
                 @NonNull byte[] peerPublicKey,
                 @NonNull String messageIdHex,
                 @NonNull MessageState state) {
+            Message existing = findMessageForPeer(peerPublicKey, messageIdHex);
+            if (existing != null) {
+                updateOutgoingDelivery(
+                        peerPublicKey, messageIdHex, state,
+                        existing.getRetryCount(), existing.getNextRetryAt());
+            }
+        }
+
+        @Override
+        public void updateOutgoingDelivery(
+                @NonNull byte[] peerPublicKey,
+                @NonNull String messageIdHex,
+                @NonNull MessageState state,
+                int retryCount,
+                long nextRetryAt) {
             String hex = Hex.encode(peerPublicKey);
             List<Message> list = messagesByPeer.get(hex);
             if (list == null) return;
@@ -195,10 +210,25 @@ public class ChatManagerFakeTransportTest {
                     list.set(i, new Message(
                             m.getId(), m.getConversationId(), m.getDirection(), m.getSeq(),
                             m.getBody(), m.getSentAt(), m.getReceivedAt(), state,
-                            m.getRetryCount(), m.getNextRetryAt()));
+                            retryCount, nextRetryAt));
                     return;
                 }
             }
+        }
+
+        @Override
+        public void reconcileInterruptedSending() {}
+
+        @NonNull
+        @Override
+        public List<Message> getPendingOutgoingForPeer(@NonNull byte[] peerPublicKey) {
+            return List.of();
+        }
+
+        @NonNull
+        @Override
+        public List<byte[]> getPeersWithPendingOutgoing() {
+            return List.of();
         }
 
         @Override

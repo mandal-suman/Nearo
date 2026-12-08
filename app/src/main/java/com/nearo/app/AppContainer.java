@@ -22,6 +22,8 @@ import com.nearo.app.domain.repo.ProfileRepository;
 import com.nearo.app.messaging.chat.ChatManager;
 import com.nearo.app.messaging.frame.FramePayloads;
 import com.nearo.app.messaging.frame.ProtocolConstants;
+import com.nearo.app.messaging.outbox.OutboxManager;
+import com.nearo.app.messaging.outbox.RetryPolicy;
 import com.nearo.app.messaging.session.ConnectionSessionManager;
 import com.nearo.app.transport.LinkEvent;
 import com.nearo.app.transport.LinkId;
@@ -56,6 +58,7 @@ public final class AppContainer {
     @NonNull private final DiscoverySessionManager discoveryManager;
     @NonNull private final ConnectionSessionManager sessionManager;
     @NonNull private final ChatManager chatManager;
+    @NonNull private final OutboxManager outboxManager;
 
     public AppContainer(@NonNull Application application) {
         this.application = Objects.requireNonNull(application, "application must not be null");
@@ -102,7 +105,20 @@ public final class AppContainer {
                 contactRepository,
                 chatRepository,
                 executors.msg(),
+                clock,
+                RetryPolicy.standard());
+        this.outboxManager = new OutboxManager(
+                chatManager,
+                sessionManager,
+                chatRepository,
+                RetryPolicy.standard(),
+                executors.msg(),
                 clock);
+
+        // Preload encrypted contacts and persisted outbox state off the main thread on startup.
+        this.contactRepository.preloadAsync();
+        this.chatRepository.preloadAsync();
+        this.outboxManager.start();
 
         // Route discovery sightings/states to DiscoverySessionManager and links/frames to ConnectionSessionManager.
         this.bleTransport.setListener(new Transport.Listener() {
@@ -188,12 +204,25 @@ public final class AppContainer {
         return chatManager;
     }
 
+    @NonNull
+    public OutboxManager getOutboxManager() {
+        return outboxManager;
+    }
+
     /**
-     * Deletes all local data (keys, preferences, encrypted database) and clears repository caches.
+     * Stops active discovery/links, deletes all local data (keys, preferences, encrypted database),
+     * and clears repository and messaging caches.
      */
     public void resetAllLocalData() {
+        discoveryManager.stopSession();
+        sessionManager.closeAllLinks();
+        bleTransport.closeAllGatt();
+        outboxManager.clear();
+        chatManager.clearReplayWindows();
         profileRepository.deleteAllLocalData();
         contactRepository.clearCache();
         chatRepository.clearCache();
+        discoveryManager.setDiscoverable(false);
+        discoveryManager.setSessionTimeoutMinutes(LocalSettingsStore.DEFAULT_SESSION_TIMEOUT_MIN);
     }
 }

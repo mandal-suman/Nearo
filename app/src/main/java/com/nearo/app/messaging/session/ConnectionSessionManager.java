@@ -29,10 +29,12 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -114,6 +116,8 @@ public final class ConnectionSessionManager {
     private final Map<String, PendingRequest> pendingRequests = new LinkedHashMap<>();
     private final Map<PeerHandle, PendingRequest> queuedOutgoingByPeer = new LinkedHashMap<>();
     private final Map<String, LinkId> establishedByPubHex = new LinkedHashMap<>();
+    private final Map<String, PeerHandle> lastPeerHandleByPubHex = new LinkedHashMap<>();
+    private final Set<String> reconnectingPubHexes = new HashSet<>();
 
     private final List<Listener> listeners = new ArrayList<>();
     private int unknownTypeCount = 0;
@@ -423,6 +427,97 @@ public final class ConnectionSessionManager {
                 && !contactStore.isBlocked(peerPublicKey);
     }
 
+    /**
+     * Returns whether a recent {@link PeerHandle} is known in-memory for {@code peerPublicKey}.
+     */
+    public boolean hasReconnectHandle(@NonNull byte[] peerPublicKey) {
+        return lastPeerHandleByPubHex.containsKey(Hex.encode(peerPublicKey));
+    }
+
+    /**
+     * Attempts an automatic transport reconnection to a previously connected accepted contact using
+     * its last known {@link PeerHandle}. Must not bypass blocking or concurrent link caps.
+     */
+    public void reconnectPeer(
+            @NonNull byte[] peerPublicKey,
+            @Nullable Callback<LinkId> callback) {
+        Objects.requireNonNull(peerPublicKey);
+        byte[] keyCopy = Arrays.copyOf(peerPublicKey, peerPublicKey.length);
+        msgExecutor.execute(() -> {
+            if (contactStore.isBlocked(keyCopy) || contactStore.findByPublicKey(keyCopy) == null) {
+                if (callback != null) {
+                    callback.onResult(Outcome.failure(ErrorCode.PEER_BLOCKED, "peer_unavailable"));
+                }
+                return;
+            }
+            String pubHex = Hex.encode(keyCopy);
+            if (isAcceptedLinkActive(keyCopy)) {
+                LinkId existing = establishedByPubHex.get(pubHex);
+                if (callback != null && existing != null) {
+                    callback.onResult(Outcome.success(existing));
+                }
+                return;
+            }
+            PeerHandle handle = lastPeerHandleByPubHex.get(pubHex);
+            if (handle == null) {
+                if (callback != null) {
+                    callback.onResult(Outcome.failure(ErrorCode.LINK_CLOSED, "no_peer_handle"));
+                }
+                return;
+            }
+            if (links.size() >= MAX_CONCURRENT_LINKS || reconnectingPubHexes.contains(pubHex)) {
+                if (callback != null) {
+                    callback.onResult(Outcome.failure(ErrorCode.RATE_LIMITED, "connect_busy"));
+                }
+                return;
+            }
+            LinkRuntime existingForPeer = findLinkByPeer(handle);
+            if (existingForPeer != null) {
+                if (callback != null) {
+                    callback.onResult(Outcome.failure(ErrorCode.RATE_LIMITED, "link_in_progress"));
+                }
+                return;
+            }
+            reconnectingPubHexes.add(pubHex);
+            transport.connect(handle, outcome -> msgExecutor.execute(() -> {
+                reconnectingPubHexes.remove(pubHex);
+                if (callback != null) {
+                    callback.onResult(outcome);
+                }
+            }));
+        });
+    }
+
+    /**
+     * Sends the updated local {@code PROFILE} frame over all currently active accepted links.
+     */
+    public void broadcastLocalProfile() {
+        msgExecutor.execute(() -> {
+            for (LinkRuntime rt : new ArrayList<>(links.values())) {
+                if (rt.phase == LinkPhase.ESTABLISHED && rt.accepted) {
+                    sendLocalProfile(rt);
+                }
+            }
+        });
+    }
+
+    /**
+     * Closes all active links and clears transient session state (used during full local data wipe).
+     */
+    public void closeAllLinks() {
+        msgExecutor.execute(() -> {
+            for (LinkId id : new ArrayList<>(links.keySet())) {
+                closeLink(id);
+            }
+            pendingRequests.clear();
+            queuedOutgoingByPeer.clear();
+            lastPeerHandleByPubHex.clear();
+            reconnectingPubHexes.clear();
+            notifyRequestsChanged();
+            notifyLinksChanged();
+        });
+    }
+
     public int getUnknownTypeCount() {
         return unknownTypeCount;
     }
@@ -548,6 +643,7 @@ public final class ConnectionSessionManager {
         runtime.phase = LinkPhase.ESTABLISHED;
         runtime.remotePublicKeyHex = Hex.encode(remotePub);
         establishedByPubHex.put(runtime.remotePublicKeyHex, runtime.linkId);
+        lastPeerHandleByPubHex.put(runtime.remotePublicKeyHex, runtime.peerHandle);
         Contact existing = contactStore.findByPublicKey(remotePub);
         if (existing != null && !existing.isBlocked()) {
             runtime.accepted = true;
