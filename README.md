@@ -17,6 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
   <img alt="Transport" src="https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white" />
   <img alt="Network and Location" src="https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square" />
+  <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-171717?style=flat-square" />
     <a href="https://deepwiki.com/mandal-suman/Nearo"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
 
@@ -126,4 +127,10 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 
 - **Branches:** `main` (latest verified milestone), `feat/<scope>`, `spike/<scope>`, `fix/<scope>`
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
-- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`, `v0.4.0-alpha`, `v0.5.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`, `v0.4.0-alpha`, `v0.5.0-alpha`, `v0.7.0-alpha`, `v0.8.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+
+---
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Suman Mandal.
