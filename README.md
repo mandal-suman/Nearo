@@ -6,68 +6,114 @@
   </picture>
 </p>
 
+<h3 align="center">Connect with people around you — offline, encrypted, and accountless.</h3>
+
 <p align="center">
-  <strong>Connect with people around you.</strong>
+  Nearby peer discovery and end-to-end encrypted 1:1 messaging over Bluetooth Low Energy with zero internet, zero location permissions, and monochrome Material 3 design.
 </p>
 
 <p align="center">
+  <a href="https://github.com/mandal-suman/Nearo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mandal-suman/Nearo/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="Version" src="https://img.shields.io/badge/version-v0.8.0--alpha-171717?style=flat-square" />
-  <img alt="Status" src="https://img.shields.io/badge/status-active%20development-171717?style=flat-square" />
   <img alt="Android API" src="https://img.shields.io/badge/Android-API%2031%2B%20(target%2037)-171717?style=flat-square&logo=android&logoColor=white" />
-  <img alt="Language" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
+  <img alt="Java" src="https://img.shields.io/badge/Java-17-171717?style=flat-square" />
   <img alt="Transport" src="https://img.shields.io/badge/Transport-BLE%20Only-171717?style=flat-square&logo=bluetooth&logoColor=white" />
-  <img alt="Network and Location" src="https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square" />
-  <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-171717?style=flat-square" />
-    <a href="https://deepwiki.com/mandal-suman/Nearo"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
+  <img alt="Internet and Location" src="https://img.shields.io/badge/Internet%20%26%20Location-None-171717?style=flat-square" />
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-171717?style=flat-square" /></a>
+  <a href="https://deepwiki.com/mandal-suman/Nearo"><img alt="Ask DeepWiki" src="https://img.shields.io/badge/DeepWiki-Ask%20AI-171717?style=flat-square&logo=bookstack&logoColor=white" /></a>
 </p>
 
-> [!NOTE]
-> **Active development (`v0.8.0-alpha`):** Nearo is under active development and not ready for production use. Identity, encrypted storage, framing, onboarding, BLE discovery, GATT transport, Noise `XX` handshakes, consent requests, blocklists, offline QR verification, encrypted 1:1 messaging with `ACK`s, persisted outbox with backoff/reconnect flush, privacy controls/settings, and full-app R8 release hardening (with debug spike isolated to `src/debug/`) are implemented; live multi-phone hardware verification, on-device `adb` backup/instrumented verification, external `v1.0.0` release signing, and campus field testing remain.
-
-**Nearo** is an accountless, internet-free Android application written in Java for discovering nearby people and messaging directly device-to-device over **Bluetooth Low Energy (BLE)**—with no phone numbers, emails, servers, analytics, or location permissions.
+<p align="center">
+  <a href="#privacy--security-guarantees">Security Guarantees</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#wire--cryptographic-profile">Protocol</a> ·
+  <a href="#build-test--audit">Build &amp; Audits</a> ·
+  <a href="#milestone--verification-status">Status</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security Policy</a>
+</p>
 
 ---
 
-## Core Design & Privacy Guarantees
+## Overview
 
-- **Zero internet & zero accounts:** No `android.permission.INTERNET` in the merged release manifest, verified by [tools/audit-manifest.sh](tools/audit-manifest.sh).
-- **Zero location permissions:** Targets Android 12+ (`minSdk 31`) using `BLUETOOTH_SCAN` with `neverForLocation` alongside `BLUETOOTH_ADVERTISE` and `BLUETOOTH_CONNECT`.
-- **Private BLE discovery:** Advertisements carry only the Nearo service UUID, protocol version byte (`0x01`), and an 8-byte random ephemeral ID rotated every 15 minutes and per session. Discoverability is **off by default**, and strangers appear in-memory only with opaque session labels (`Nearby user #N`) and coarse proximity (`Near`, `Medium`, `Far`).
-- **Protected local identity & storage:** Long-term X25519 keys and the random SQLCipher database passphrase are wrapped in Android Keystore (`AES-256-GCM`). Auto-backup and device-transfer extraction are disabled (`allowBackup="false"`).
-- **Monochrome Material 3 UI:** Custom monochrome design system (`#FAFAFA` / `#171717` light, `#101010` / `#F4F4F4` dark) with adaptive light/dark branding and zero dynamic wallpaper overrides.
+**Nearo** is a local-first Android messaging application built for high-density physical spaces (such as campuses and events) where you want to discover and message nearby people without phone numbers, cloud servers, Wi-Fi, or cellular service.
+
+Every architectural decision enforces two non-negotiable rules: **no network stack** and **no silent identity broadcast**.
+
+---
+
+## Privacy & Security Guarantees
+
+| Property | Enforcement Mechanism |
+|---|---|
+| **Zero internet & zero accounts** | No `android.permission.INTERNET` and no analytics/network SDKs in the release dependency graph, enforced in CI by [tools/audit-manifest.sh](tools/audit-manifest.sh). |
+| **Zero location permissions** | Targets Android 12+ (`minSdk 31`) using `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_ADVERTISE`, and `BLUETOOTH_CONNECT`. |
+| **Private BLE discovery** | Discoverability is **off by default**. Advertisements broadcast only the Nearo service UUID, version byte (`0x01`), and an 8-byte random ephemeral ID rotated every 15 minutes and per session. |
+| **Anonymous stranger view** | Unconnected peers appear in memory only with opaque labels (`Nearby user #N`) and coarse proximity (`Near`, `Medium`, `Far`) until mutual consent is established. |
+| **End-to-end encryption** | Direct GATT links run `Noise_XX_25519_ChaChaPoly_BLAKE2s` with static X25519 keys, authenticated 4-byte frame headers, and a 64-entry per-sender sliding replay window. |
+| **Hardware-backed local storage** | Long-term X25519 private keys and the random SQLCipher database passphrase are wrapped in Android Keystore (`AES-256-GCM`). Cloud backup and device transfer are disabled (`allowBackup="false"`). |
+| **UI & release hardening** | Conversation and QR verification screens enforce `FLAG_SECURE`; R8 strips debug logging (`NLog`) and debug BLE spike code (`app/src/debug/`) from release APKs. |
+
+---
+
+## How It Works
+
+1. **Opt-In Discovery:** Toggling discoverability starts `NearoForegroundService` (`connectedDevice`) and advertises a rotating 8-byte ephemeral ID while scanning under hardware-filtered BLE profiles.
+2. **Mutual Consent & Noise Handshake:** Selecting a nearby peer opens a single-in-flight BLE GATT link (`GattClient` / `GattServer`), completes a `Noise_XX` handshake bound to `"Nearo/1" || SERVICE_UUID`, and exchanges consent frames (`CONN_REQUEST` / `CONN_ACCEPT` / `CONN_REJECT`) under per-peer rate limits.
+3. **Encrypted Chat & Ordered Outbox:** Accepted contacts exchange encrypted `MESSAGE` and `ACK` frames. Messages flow through a deterministic SQLCipher-backed outbox (`QUEUED → SENDING → SENT → DELIVERED | FAILED`) with capped exponential backoff and ascending-sequence reconnect flush.
+4. **Offline Trust Verification:** Contacts default to `UNVERIFIED` (Trust on First Use) until both users compare 40-digit safety numbers or scan each other's offline QR code in person.
 
 ---
 
 ## Architecture
 
+Nearo separates Android BLE callbacks, pure-Java protocol/session logic, encrypted persistence, and XML Views behind strict package and single-thread executor boundaries:
+
 ```text
-UI (XML Views, Material 3, ViewBinding, Single-Activity Navigation, ViewModel + LiveData)
+UI Layer (XML Views, Material 3 Monochrome, ViewBinding, NavHostFragment, ViewModel + LiveData)
   │
-Domain (LocalProfile, DiscoverySessionManager, SightingAggregator, RequestRateLimiter, ContactRepository, ChatRepository)
+  ▼  nearo-msg (single-thread executor)
+Domain & Messaging (DiscoverySessionManager, ConnectionSessionManager, NoiseSession, ChatManager, OutboxManager)
   │
-Messaging / Chat, Session & Framing (ChatManager, ReplayWindow, ConnectionSessionManager, NoiseSession, FrameCodec, Fragmenter, Reassembler)
+  ├──▶ Transport Interface (Transport.java)  ◀── FakeTransport (deterministic fault injection)
+  │       │
+  │       ▼  nearo-ble (single-thread executor)
+  │    Android BLE Stack (BleTransport, BleAdvertiser, BleScanner, GattServer, GattClient, GattOpQueue)
   │
-Transport Interface (Transport.java)  ◀── FakeTransport (deterministic fault injection)
-  │
-BLE Stack (BleTransport, BleAdvertiser, BleScanner, GattServer, GattClient, GattOpQueue, NearoForegroundService)
-  │
-Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room + SQLCipher)
+  └──▶  nearo-db (single-thread executor)
+     Crypto & Storage (IdentityManager, KeyStoreHelper, Fingerprint, Room + SQLCipher + PassphraseManager)
 ```
 
 ### Key Packages (`app/src/main/java/com/nearo/app/`)
 
-| Package | Responsibility |
+| Package | Key Components & Responsibility |
 |---|---|
-| `NearoApp`, `AppContainer`, `MainActivity` | Application singleton DI container and single-Activity 3-tab navigation host (`Nearby`, `Chats`, `Connections`) |
+| *Root* | `NearoApp`, `AppContainer` (singleton manual DI container), `MainActivity` (3-tab navigation: `Nearby`, `Chats`, `Connections`) |
 | `crypto/` | `KeyStoreHelper`, `IdentityManager` (X25519), `PassphraseManager`, `Fingerprint` (40-digit safety numbers & QR payload codec) |
 | `data/` | Room entities/DAOs, `AppDatabase` (SQLCipher-backed, exported schema `1.json`), `LocalSettingsStore`, `LocalProfileRepository`, `RoomContactRepository`, `RoomChatRepository` |
-| `domain/` | Immutable models (`Contact`, `Conversation`, `ConversationPreview`, `Message`, `LocalProfile`, `NearbyPeer`, `PendingRequest`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard`, `RequestRateLimiter`, `ContactRepository`, `ChatRepository` |
-| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, bounded `Reassembler`), `session/` (`NoiseSession`, `ConnectionSessionManager`, `ContactStore`), `chat/` (`ChatManager`, `ReplayWindow`, `MessageStore`), and `outbox/` (`OutboxManager`, `RetryPolicy`) |
-| `transport/` | `Transport` interface, `FakeTransport` (loss/duplication/reorder/disconnect simulation), and `ble/` (`BleAdvertiser`, `BleScanner`, `GattServer`, `GattClient`, `GattOpQueue`, `BleApiAdapter`, `BleTransport`, `AdvertPayloadCodec`, `BleCapabilityChecker`) |
-| `service/` | `NearoForegroundService` (`connectedDevice` foreground service, Android 14+ permission guard, Bluetooth power-state handling) |
-| `ui/` | Monochrome M3 onboarding, `DiscoveryFragment`, `ChatsFragment`, `ConversationFragment`, `ConnectionsFragment`, `PersonPreviewFragment`, `QrShowFragment` / `QrScanFragment`, `SettingsFragment`, `TrustBadgeHelper`, `WindowSecurityHelper` |
-| `util/` | Named single-thread executors (`nearo-ble`, `nearo-msg`, `nearo-db`), `Outcome`/`ErrorCode`, debug-only `NLog`, `Clock`, `Sanitizer`, `Hex` |
-| `spike/` (`src/debug/`) | Debug-only BLE feasibility test harness (`SpikeActivity`, `SpikeBleService`, `GattOpQueue`, `BleApiAdapter`), excluded from release builds |
+| `domain/` | Immutable models (`Contact`, `Conversation`, `ConversationPreview`, `Message`, `LocalProfile`, `NearbyPeer`, `PendingRequest`), `DiscoverySessionManager`, `SightingAggregator`, `ScanThrottleGuard`, `RequestRateLimiter` |
+| `messaging/` | `frame/` (`ProtocolConstants`, `FrameCodec`, `FramePayloads`, `Fragmenter`, `Reassembler`), `session/` (`NoiseSession`, `ConnectionSessionManager`), `chat/` (`ChatManager`, `ReplayWindow`), `outbox/` (`OutboxManager`, `RetryPolicy`) |
+| `transport/` | `Transport` abstraction, `FakeTransport` (loss/duplication/reorder/disconnect simulation), `ble/` (`BleAdvertiser`, `BleScanner`, `GattServer`, `GattClient`, `GattOpQueue`, `BleApiAdapter`, `BleTransport`, `AdvertPayloadCodec`, `BleCapabilityChecker`) |
+| `service/` | `NearoForegroundService` (`connectedDevice` foreground service, Android 14+ permission guard, timeout auto-demote, Bluetooth state listener) |
+| `ui/` | Monochrome M3 onboarding (`#FAFAFA`/`#171717` light, `#101010`/`#F4F4F4` dark), `DiscoveryFragment`, `ChatsFragment`, `ConversationFragment`, `ConnectionsFragment`, `PersonPreviewFragment`, `QrShowFragment`, `QrScanFragment`, `SettingsFragment`, `TrustBadgeHelper`, `WindowSecurityHelper` |
+| `util/` | Named executors (`nearo-ble`, `nearo-msg`, `nearo-db`), `Outcome`/`ErrorCode`, debug-stripped `NLog`, `Clock`, `Sanitizer`, `Hex` |
+| `spike/` (`src/debug/`) | Debug-only Phase 1 BLE feasibility harness (`SpikeActivity`, `SpikeBleService`), excluded from release builds via no-op `DebugToolsEntry` stub |
+
+---
+
+## Wire & Cryptographic Profile
+
+| Parameter | Value |
+|---|---|
+| **Protocol Version** | `0x01` |
+| **GATT Service UUID** | `42529c99-2c1a-4e4a-b8d9-894639ebf338` (RX `42529c9a-...`, TX `42529c9b-...`) |
+| **BLE Advertising** | Option A Service Data (`0x01 \|\| 8-byte ephemeralId`), rotated every 15 min & per session |
+| **Frame & Fragment Limits** | `4-byte` frame header (`version \| type \| u16 length`), `4096 B` max frame, `3-byte` fragment header |
+| **Noise Pattern & Prologue** | `Noise_XX_25519_ChaChaPoly_BLAKE2s` with prologue `"Nearo/1" \|\| serviceUuid bytes` |
+| **Replay & Rate Limits** | `64`-entry per-sender sliding replay window; max `3` connection requests / `10 min`, `60 s` rejection cooldown |
+| **Link Timeouts** | Connect `10 s`, MTU `5 s`, Noise handshake `10 s`, Idle link `60 s`, max `3` concurrent links |
 
 ---
 
@@ -75,59 +121,71 @@ Crypto & Encrypted Storage (Noise XX / X25519, KeyStoreHelper, Fingerprint, Room
 
 | Area | Choice | Notes |
 |---|---|---|
-| Language & Build | Java 17, Gradle 9.6, AGP 9.5.3 | Version catalog in `gradle/libs.versions.toml` |
-| Android SDK | `minSdk 31`, `compileSdk 37`, `targetSdk 37` | Java-only app & test code |
-| UI & Navigation | XML Views, Material Components `1.12.0`, ViewBinding, Navigation `2.8.9`, Lifecycle `2.8.7` | Single-Activity + `NavHostFragment` |
-| Crypto | `org.signal.forks:noise-java:0.1.1` (MIT) + Android Keystore | `Noise_XX_25519_ChaChaPoly_BLAKE2s`, X25519 static keys |
-| Persistence | AndroidX Room `2.8.5` (Apache-2.0) + `net.zetetic:sqlcipher-android:4.21.0` (BSD-3-Clause) | Off-main-thread queries; Keystore-wrapped random passphrase |
-| QR & Camera | `com.google.zxing:core:3.5.4` (Apache-2.0) + CameraX `1.4.2` (Apache-2.0) | Offline QR generation & scanning with `FLAG_SECURE` and lazy `CAMERA` permission |
-| Testing | JUnit `4.13.2`, AndroidX Test, Espresso `3.7.0` | Deterministic `Clock` + `FakeTransport` + randomized codec/reassembler fuzzing |
+| **Language & Build** | Java 17, Gradle 9.6, AGP 9.5.3 | Version catalog in [gradle/libs.versions.toml](gradle/libs.versions.toml); JDK 25 Gradle daemon toolchain |
+| **Android SDK** | `minSdk 31`, `compileSdk 37`, `targetSdk 37` | Java-only application & test suites |
+| **UI & Navigation** | XML Views, Material Components `1.12.0`, ViewBinding, Navigation `2.8.9`, Lifecycle `2.8.7` | Single-Activity + `NavHostFragment` |
+| **Cryptography** | `org.signal.forks:noise-java:0.1.1` (MIT) + Android Keystore | `Noise_XX_25519_ChaChaPoly_BLAKE2s`, X25519 static keys |
+| **Persistence** | AndroidX Room `2.8.5` (Apache-2.0) + `net.zetetic:sqlcipher-android:4.21.0` (BSD-3-Clause) | Keystore-wrapped random passphrase; off-main-thread queries |
+| **QR & Camera** | `com.google.zxing:core:3.5.4` (Apache-2.0) + CameraX `1.4.2` (Apache-2.0) | Offline QR generation & scanning with lazy `CAMERA` permission |
+| **Testing** | JUnit `4.13.2`, AndroidX Test, Espresso `3.7.0` | Deterministic `Clock`, `FakeTransport`, and randomized parser fuzzing |
 
 ---
 
-## Development Status
+## Milestone & Verification Status
 
-- **Implemented & tested (`v0.8.0-alpha`):**
-  - Core DI, threading model, `Outcome`/`ErrorCode`, `Sanitizer`, and manifest/logging audit scripts
-  - Application framing, MTU-aware fragmentation, bounded reassembly, and `FakeTransport`
-  - Keystore-wrapped X25519 identity, 40-digit safety numbers, `NoiseSession` (`Noise_XX_25519_ChaChaPoly_BLAKE2s`), and Room + SQLCipher storage
-  - Adaptive launcher icons, light/dark wordmark branding, monochrome Material 3 onboarding, 3-tab navigation, and BLE discovery with rotating ephemeral IDs
-  - Bidirectional BLE GATT transport (`GattServer`, `GattClient`, `GattOpQueue`), `ConnectionSessionManager`, `RequestRateLimiter`, `ConnectionsFragment`, `PersonPreviewFragment`, blocklists, and offline QR verification
-  - Encrypted 1:1 messaging (`ChatManager`, `ReplayWindow`, `RoomChatRepository`, `ChatsFragment`, `ConversationFragment` with `FLAG_SECURE`, `MESSAGE`/`ACK` frames, delivery state tracking, and permanent conversation deletion)
-  - Persisted outbox & ordered reconnect flush (`OutboxManager`, `RetryPolicy`, cold-start `SENDING` reconciliation, `ConnectionSessionManager.reconnectPeer`, exponential backoff to `FAILED` with manual retry)
-  - Privacy controls, Settings & Hardening (`SettingsFragment` with edit profile, discoverability, session timeout, battery guidance, blocked keys disclosure, full data wipe/reset, theme switcher, expanded parser fuzzing, foreground-service auto-demote on session timeout, debug-spike isolation to `src/debug/`, and full-app R8 stripping of `NLog` — `74/74` JVM tests, `lint` `0` errors, `audit-manifest.sh` & `check-logging.sh` PASS)
-- **Remaining:**
-  - On-device instrumented verification (`OutboxPersistenceInstrumentedTest`, `SettingsFlowTest`, `adb` backup check) and live multi-device BLE hardware matrix (Phases 1, 3–6)
-  - Owner threat-model review, external release signing config for `v1.0.0`, and Phase 8 campus field testing (APK sideload + Play Store)
+Current baseline: **`v0.8.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md) for detailed release notes).
+
+| Verification Check | Latest Observed Result |
+|---|---|
+| **JVM unit & fuzz tests** (`./gradlew testDebugUnitTest`) | `74/74` passed (`0` failures, `0` skipped) |
+| **On-device instrumented tests** (`./gradlew connectedDebugAndroidTest` on `SM-A376E`, Android 17 / API 37) | `9/9` passed (`StorageSecurity`, `Onboarding`, `Discovery`, `OutboxPersistence`, `SettingsFlow`) |
+| **Backup exclusion** (`adb shell bmgr backupnow com.nearo.app`) | `Backup is not allowed` |
+| **Static lint** (`./gradlew lint`) | `0` errors (`71` warnings) |
+| **Release manifest & log hygiene** (`tools/audit-manifest.sh`, `tools/check-logging.sh`) | `PASS` (8 allowed manifest permissions; `NLog` stripped in release R8 APK) |
+
+<details>
+<summary><strong>Milestone Roadmap (Phases 0–8)</strong></summary>
+
+- **Phases 0–7 (`v0.1.0` – `v0.8.0-alpha`, Complete):** Project setup & CI hygiene scripts, Phase 1 BLE spike (`src/debug/`), framing/reassembly + `FakeTransport`, Keystore + X25519 + SQLCipher storage, monochrome M3 onboarding & rotating BLE discovery, bidirectional GATT + Noise `XX` + consent/QR verification, encrypted 1:1 chat + replay protection, persisted outbox & ordered reconnect flush, privacy settings, full-app R8 optimization, and serialized DB wipe fix.
+- **Remaining before `v1.0.0`:**
+  - Multi-phone physical BLE hardware compatibility matrix across distinct OEM chipsets (Phases 1, 3–6)
+  - Owner threat-model sign-off and external release signing configuration
+  - Phase 8 campus field testing (sideloaded APK & release packaging)
+
+</details>
 
 ---
 
-## Build & Verification
+## Build, Test & Audit
 
 ```bash
-# Unit tests (JVM: framing, fuzzing, FakeTransport, crypto/Noise XX, discovery aggregation)
-./gradlew testDebugUnitTest
+# Run deterministic JVM unit & fuzz tests and compile instrumented tests
+./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac
 
-# Instrumented tests (Keystore, SQLCipher, Onboarding, Discovery UI; requires device/emulator)
+# Run on-device instrumented suite (Keystore, SQLCipher, Espresso flows; Android 12+ device)
 ./gradlew connectedDebugAndroidTest
 
-# Static checks & builds
+# Run Android Lint and build debug / R8-optimized release APKs
 ./gradlew lint
 ./gradlew assembleDebug
 ./gradlew assembleRelease
 
-# Security & hygiene audits
+# Run CI permission & logging hygiene checks
 ./tools/audit-manifest.sh app/build/outputs/apk/release/app-release-unsigned.apk
 ./tools/check-logging.sh
 ```
 
+CI runs automatically on pushes to `main`, `feat/**`, `fix/**`, `chore/**` and pull requests targeting `main` via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
 ---
 
-## Git Workflow
+## Git Workflow & Community
 
-- **Branches:** `main` (latest verified milestone), `feat/<scope>`, `spike/<scope>`, `fix/<scope>`
-- **Commits:** Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
-- **Releases & Tags:** Semantic version tags (`v0.1.0`, `v0.1.1-spike`, `v0.2.0`, `v0.3.0-alpha`, `v0.4.0-alpha`, `v0.5.0-alpha`, `v0.7.0-alpha`, `v0.8.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Branches:** `main` (verified milestone baseline), `feat/<scope>`, `fix/<scope>`, `chore/<scope>`, `docs/<scope>`, `spike/<scope>`
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
+- **Releases & Tags:** Annotated semantic version tags (`v0.1.0` through `v0.8.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) for package boundaries, threading rules, and pre-PR verification
+- **Security:** Read [SECURITY.md](SECURITY.md) for cryptographic guarantees, accepted v1.0 limitations, and responsible disclosure
 
 ---
 

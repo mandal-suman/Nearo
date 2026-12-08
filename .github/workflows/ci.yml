@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "chore/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (Gradle daemon toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run JVM unit tests and compile instrumented tests
+        run: ./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac
+
+      - name: Run Android Lint
+        run: ./gradlew lint
+
+      - name: Build release APK (R8)
+        run: ./gradlew assembleRelease
+
+      - name: Audit merged release manifest permissions
+        run: ./tools/audit-manifest.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Audit logging hygiene
+        run: ./tools/check-logging.sh
+
+      - name: Audit package & UI import boundaries
+        run: |
+          if grep -rn "android\.bluetooth" app/src/main/java | grep -v "app/src/main/java/com/nearo/app/transport/ble/"; then
+            echo "FAIL: android.bluetooth.* import found outside transport/ble/" >&2
+            exit 1
+          fi
+          if grep -rnE "import (android\.view|android\.widget|androidx\.fragment|android\.app\.(Activity|Fragment|Service))" app/src/main/java/com/nearo/app/domain app/src/main/java/com/nearo/app/messaging; then
+            echo "FAIL: Android UI import found in domain/ or messaging/" >&2
+            exit 1
+          fi
+          echo "PASS: package and UI import boundaries clean."
