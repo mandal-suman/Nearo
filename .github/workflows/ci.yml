@@ -4,9 +4,7 @@ on:
   push:
     branches:
       - main
-      - "feat/**"
-      - "fix/**"
-      - "chore/**"
+      - dev
   pull_request:
     branches:
       - main
