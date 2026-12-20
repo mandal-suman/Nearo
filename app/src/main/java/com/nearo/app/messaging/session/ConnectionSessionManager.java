@@ -74,6 +74,7 @@ public final class ConnectionSessionManager {
 
     private enum LinkPhase {
         HANDSHAKING,
+        NEGOTIATING,
         ESTABLISHED,
         CLOSING
     }
@@ -85,9 +86,12 @@ public final class ConnectionSessionManager {
         LinkPhase phase = LinkPhase.HANDSHAKING;
         NoiseSession noise;
         @Nullable ScheduledFuture<?> handshakeTimeoutFuture;
+        @Nullable ScheduledFuture<?> negotiationTimeoutFuture;
         @Nullable ScheduledFuture<?> idleTimeoutFuture;
         @Nullable PendingRequest pendingOutboundIntent;
         @Nullable byte[] pendingInboundRequestId;
+        @Nullable Capabilities.SessionCapabilities sessionCapabilities;
+        boolean capabilitiesSent = false;
         boolean accepted = false;
         @Nullable String remotePublicKeyHex;
 
@@ -110,6 +114,7 @@ public final class ConnectionSessionManager {
     private final ContactStore contactStore;
     private final ProfileProvider profileProvider;
     private final RequestRateLimiter rateLimiter;
+    private final Capabilities localCapabilities;
     private final SecureRandom random = new SecureRandom();
 
     private final Map<LinkId, LinkRuntime> links = new LinkedHashMap<>();
@@ -118,6 +123,8 @@ public final class ConnectionSessionManager {
     private final Map<String, LinkId> establishedByPubHex = new LinkedHashMap<>();
     private final Map<String, PeerHandle> lastPeerHandleByPubHex = new LinkedHashMap<>();
     private final Set<String> reconnectingPubHexes = new HashSet<>();
+    private final Map<PeerHandle, Long> legacyFallbackHandles = new LinkedHashMap<>();
+    private final Map<String, Integer> downgradePinnedProfiles = new LinkedHashMap<>();
 
     private final List<Listener> listeners = new ArrayList<>();
     private int unknownTypeCount = 0;
@@ -130,6 +137,19 @@ public final class ConnectionSessionManager {
             @NonNull ContactStore contactStore,
             @NonNull ProfileProvider profileProvider,
             @NonNull RequestRateLimiter rateLimiter) {
+        this(transport, msgExecutor, clock, keyProvider, contactStore, profileProvider,
+                rateLimiter, Capabilities.defaultV1_1());
+    }
+
+    public ConnectionSessionManager(
+            @NonNull Transport transport,
+            @NonNull ScheduledExecutorService msgExecutor,
+            @NonNull Clock clock,
+            @NonNull NoiseSession.LocalKeyProvider keyProvider,
+            @NonNull ContactStore contactStore,
+            @NonNull ProfileProvider profileProvider,
+            @NonNull RequestRateLimiter rateLimiter,
+            @NonNull Capabilities localCapabilities) {
         this.transport = Objects.requireNonNull(transport);
         this.msgExecutor = Objects.requireNonNull(msgExecutor);
         this.clock = Objects.requireNonNull(clock);
@@ -137,6 +157,7 @@ public final class ConnectionSessionManager {
         this.contactStore = Objects.requireNonNull(contactStore);
         this.profileProvider = Objects.requireNonNull(profileProvider);
         this.rateLimiter = Objects.requireNonNull(rateLimiter);
+        this.localCapabilities = Objects.requireNonNull(localCapabilities);
     }
 
     public void setListener(@Nullable Listener listener) {
@@ -502,6 +523,18 @@ public final class ConnectionSessionManager {
     }
 
     /**
+     * Returns the negotiated {@link Capabilities.SessionCapabilities} for an active link with
+     * {@code peerPublicKey}, or {@code null} if no established link exists.
+     */
+    @Nullable
+    public Capabilities.SessionCapabilities getSessionCapabilities(@NonNull byte[] peerPublicKey) {
+        String pubHex = Hex.encode(peerPublicKey);
+        LinkId linkId = establishedByPubHex.get(pubHex);
+        LinkRuntime runtime = linkId != null ? links.get(linkId) : null;
+        return runtime != null ? runtime.sessionCapabilities : null;
+    }
+
+    /**
      * Closes all active links and clears transient session state (used during full local data wipe).
      */
     public void closeAllLinks() {
@@ -513,6 +546,8 @@ public final class ConnectionSessionManager {
             queuedOutgoingByPeer.clear();
             lastPeerHandleByPubHex.clear();
             reconnectingPubHexes.clear();
+            legacyFallbackHandles.clear();
+            downgradePinnedProfiles.clear();
             notifyRequestsChanged();
             notifyLinksChanged();
         });
@@ -598,7 +633,7 @@ public final class ConnectionSessionManager {
             }
             NoiseSession.HandshakeStepResult step = stepOutcome.requireValue();
             if (step.isComplete()) {
-                if (!enterEstablishedState(runtime)) {
+                if (!handleHandshakeComplete(runtime)) {
                     return;
                 }
             }
@@ -606,12 +641,12 @@ public final class ConnectionSessionManager {
                 sendUnencryptedHandshake(runtime, step.getOutboundHandshakePayload());
             }
             if (step.isComplete()) {
-                onPostHandshakeEstablished(runtime);
+                afterHandshakeSent(runtime);
             }
             return;
         }
 
-        // ESTABLISHED: decrypt and authenticate before parsing payload fields.
+        // NEGOTIATING / ESTABLISHED: decrypt and authenticate before parsing payload fields.
         Outcome<Frame> openOutcome = runtime.noise.openFrame(rawFrame);
         if (openOutcome.isFailure()) {
             if (openOutcome.getError() == ErrorCode.UNKNOWN_FRAME_TYPE) {
@@ -622,10 +657,15 @@ public final class ConnectionSessionManager {
             return;
         }
         resetIdleTimeout(runtime);
-        dispatchDecryptedFrame(runtime, openOutcome.requireValue());
+        Frame decrypted = openOutcome.requireValue();
+        if (runtime.phase == LinkPhase.NEGOTIATING) {
+            handleNegotiatingFrame(runtime, decrypted);
+            return;
+        }
+        dispatchDecryptedFrame(runtime, decrypted);
     }
 
-    private boolean enterEstablishedState(@NonNull LinkRuntime runtime) {
+    private boolean handleHandshakeComplete(@NonNull LinkRuntime runtime) {
         cancelFuture(runtime.handshakeTimeoutFuture);
         runtime.handshakeTimeoutFuture = null;
 
@@ -640,6 +680,154 @@ public final class ConnectionSessionManager {
             return false;
         }
 
+        runtime.remotePublicKeyHex = Hex.encode(remotePub);
+        if (consumeLegacyFallbackIfAllowed(runtime)) {
+            runtime.sessionCapabilities = Capabilities.SessionCapabilities.legacyBaseline();
+            promoteToEstablished(runtime, remotePub);
+            return true;
+        }
+
+        runtime.phase = LinkPhase.NEGOTIATING;
+        return true;
+    }
+
+    private void afterHandshakeSent(@NonNull LinkRuntime runtime) {
+        if (runtime.phase == LinkPhase.NEGOTIATING) {
+            startCapabilityNegotiation(runtime);
+        } else if (runtime.phase == LinkPhase.ESTABLISHED) {
+            onPostHandshakeEstablished(runtime);
+        }
+    }
+
+    private void startCapabilityNegotiation(@NonNull LinkRuntime runtime) {
+        if (runtime.phase != LinkPhase.NEGOTIATING || runtime.capabilitiesSent) {
+            return;
+        }
+        Outcome<byte[]> encoded = Capabilities.encode(localCapabilities);
+        if (encoded.isFailure()) {
+            closeLink(runtime.linkId);
+            notifyError(ErrorCode.CRYPTO_ERROR);
+            return;
+        }
+        runtime.capabilitiesSent = true;
+        boolean finishingNow = runtime.sessionCapabilities != null;
+        if (finishingNow) {
+            // Promote BEFORE transport.send() so a synchronous peer (e.g. FakeTransport) that
+            // immediately responds with PROFILE/CONN_REQUEST sees us in ESTABLISHED state.
+            Outcome<byte[]> sealed = runtime.noise.sealFrame(
+                    FrameType.CAPABILITIES, encoded.requireValue());
+            if (sealed.isFailure()) {
+                closeLink(runtime.linkId);
+                notifyError(sealed.getError() != null ? sealed.getError() : ErrorCode.CRYPTO_ERROR);
+                return;
+            }
+            byte[] remotePub = runtime.noise.getRemotePublicKey();
+            if (remotePub == null) {
+                closeLink(runtime.linkId);
+                return;
+            }
+            cancelFuture(runtime.negotiationTimeoutFuture);
+            runtime.negotiationTimeoutFuture = null;
+            promoteToEstablished(runtime, remotePub);
+            transport.send(runtime.linkId, sealed.requireValue(), result -> {
+                if (result.isFailure()) {
+                    msgExecutor.execute(() -> closeLink(runtime.linkId));
+                }
+            });
+            if (runtime.phase == LinkPhase.ESTABLISHED) {
+                onPostHandshakeEstablished(runtime);
+            }
+            return;
+        }
+
+        runtime.negotiationTimeoutFuture = msgExecutor.schedule(() -> {
+            if (runtime.phase == LinkPhase.NEGOTIATING) {
+                NLog.w(TAG, "Capability negotiation timeout");
+                handleLegacyFallbackOrFail(runtime, ErrorCode.CAPABILITY_MISMATCH);
+            }
+        }, ProtocolConstants.NEGOTIATION_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+
+        sendSealed(runtime, FrameType.CAPABILITIES, encoded.requireValue());
+    }
+
+    private void handleNegotiatingFrame(@NonNull LinkRuntime runtime, @NonNull Frame frame) {
+        if (frame.getType() != FrameType.CAPABILITIES) {
+            // Option A (ADR-0001): a v1.0.0 peer sends app frames directly after Noise split.
+            // Because v1.0.0 dropped our encrypted 0x0A frame before decryptWithAd(), its AEAD
+            // nonce is now out of sync; close this link and retry cleanly on a fresh link.
+            handleLegacyFallbackOrFail(runtime, ErrorCode.CAPABILITY_MISMATCH);
+            return;
+        }
+
+        cancelFuture(runtime.negotiationTimeoutFuture);
+        runtime.negotiationTimeoutFuture = null;
+
+        Outcome<Capabilities> decoded = Capabilities.decode(frame.getPayload());
+        if (decoded.isFailure()) {
+            ErrorCode err = decoded.getError() != null
+                    ? decoded.getError()
+                    : ErrorCode.FRAME_INVALID;
+            closeLink(runtime.linkId);
+            notifyError(err);
+            return;
+        }
+
+        Outcome<Capabilities.SessionCapabilities> negotiated =
+                Capabilities.negotiate(localCapabilities, decoded.requireValue());
+        if (negotiated.isFailure()) {
+            ErrorCode err = negotiated.getError() != null
+                    ? negotiated.getError()
+                    : ErrorCode.CAPABILITY_MISMATCH;
+            closeLink(runtime.linkId);
+            notifyError(err);
+            return;
+        }
+
+        Capabilities.SessionCapabilities sessionCaps = negotiated.requireValue();
+        byte[] remotePub = runtime.noise.getRemotePublicKey();
+        if (remotePub == null) {
+            closeLink(runtime.linkId);
+            return;
+        }
+
+        // Enforce downgrade pin for known contacts that previously negotiated a stronger profile.
+        String pubHex = Hex.encode(remotePub);
+        Integer pinnedProfile = downgradePinnedProfiles.get(pubHex);
+        if (pinnedProfile != null && sessionCaps.getActiveSecurityProfile() < pinnedProfile) {
+            closeLink(runtime.linkId);
+            notifyError(ErrorCode.CAPABILITY_MISMATCH);
+            return;
+        }
+        if (sessionCaps.getActiveSecurityProfile()
+                > (ProtocolConstants.SECURITY_PROFILE_BASELINE_NOISE_XX & 0xFF)) {
+            int updatedPin = pinnedProfile == null
+                    ? sessionCaps.getActiveSecurityProfile()
+                    : Math.max(pinnedProfile, sessionCaps.getActiveSecurityProfile());
+            downgradePinnedProfiles.put(pubHex, updatedPin);
+        }
+
+        runtime.sessionCapabilities = sessionCaps;
+        maybeFinishNegotiation(runtime);
+    }
+
+    private void maybeFinishNegotiation(@NonNull LinkRuntime runtime) {
+        if (runtime.phase != LinkPhase.NEGOTIATING
+                || !runtime.capabilitiesSent
+                || runtime.sessionCapabilities == null) {
+            return;
+        }
+        byte[] remotePub = runtime.noise.getRemotePublicKey();
+        if (remotePub == null) {
+            closeLink(runtime.linkId);
+            return;
+        }
+        cancelFuture(runtime.negotiationTimeoutFuture);
+        runtime.negotiationTimeoutFuture = null;
+        promoteToEstablished(runtime, remotePub);
+        onPostHandshakeEstablished(runtime);
+    }
+
+    private void promoteToEstablished(@NonNull LinkRuntime runtime, @NonNull byte[] remotePub) {
         runtime.phase = LinkPhase.ESTABLISHED;
         runtime.remotePublicKeyHex = Hex.encode(remotePub);
         establishedByPubHex.put(runtime.remotePublicKeyHex, runtime.linkId);
@@ -650,7 +838,46 @@ public final class ConnectionSessionManager {
         }
         resetIdleTimeout(runtime);
         notifyLinksChanged();
-        return true;
+    }
+
+    private boolean consumeLegacyFallbackIfAllowed(@NonNull LinkRuntime runtime) {
+        Long expiresAt = legacyFallbackHandles.remove(runtime.peerHandle);
+        if (expiresAt == null || clock.currentTimeMillis() > expiresAt) {
+            return false;
+        }
+        return canFallbackToBaseline(runtime.remotePublicKeyHex);
+    }
+
+    private boolean canFallbackToBaseline(@Nullable String remotePubHex) {
+        if (localCapabilities.getMinSecurityProfile()
+                != (ProtocolConstants.SECURITY_PROFILE_BASELINE_NOISE_XX & 0xFF)) {
+            return false;
+        }
+        if (remotePubHex == null) {
+            return false;
+        }
+        Integer pinned = downgradePinnedProfiles.get(remotePubHex);
+        return pinned == null
+                || pinned <= (ProtocolConstants.SECURITY_PROFILE_BASELINE_NOISE_XX & 0xFF);
+    }
+
+    private void handleLegacyFallbackOrFail(
+            @NonNull LinkRuntime runtime,
+            @NonNull ErrorCode failureError) {
+        if (!canFallbackToBaseline(runtime.remotePublicKeyHex)) {
+            closeLink(runtime.linkId);
+            notifyError(failureError);
+            return;
+        }
+        PeerHandle handle = runtime.peerHandle;
+        legacyFallbackHandles.put(handle, clock.currentTimeMillis() + ProtocolConstants.LEGACY_FALLBACK_TTL_MS);
+        closeLink(runtime.linkId);
+        transport.connect(handle, outcome -> msgExecutor.execute(() -> {
+            if (outcome.isFailure()) {
+                legacyFallbackHandles.remove(handle);
+                notifyError(failureError);
+            }
+        }));
     }
 
     private void onPostHandshakeEstablished(@NonNull LinkRuntime runtime) {
@@ -715,6 +942,11 @@ public final class ConnectionSessionManager {
                         l.onEncryptedAppFrame(runtime.linkId, pubCopy, frame);
                     }
                 }
+                break;
+            case CAPABILITIES:
+                // Duplicate CAPABILITIES frame post-negotiation is a downgrade/renegotiation error.
+                closeLink(runtime.linkId);
+                notifyError(ErrorCode.FRAME_INVALID);
                 break;
             default:
                 unknownTypeCount++;
@@ -922,6 +1154,7 @@ public final class ConnectionSessionManager {
             return;
         }
         cancelFuture(runtime.handshakeTimeoutFuture);
+        cancelFuture(runtime.negotiationTimeoutFuture);
         cancelFuture(runtime.idleTimeoutFuture);
         runtime.noise.destroy();
         if (runtime.remotePublicKeyHex != null) {
