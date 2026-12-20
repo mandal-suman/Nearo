@@ -1,6 +1,6 @@
 # ADR-0004: Signed Update Metadata and Offline Verification
 
-- **Status:** Proposed (pure-Java verifier foundation implemented on `dev`; signing root key and installer UI wiring await owner release keystore setup)
+- **Status:** Accepted — offline verifier + SAF UI (`Settings → About Nearo`) implemented on `dev`; production publisher P-256 public key pending owner key creation
 - **Target milestone:** `v1.4.0` (Phase 5)
 - **Requires new Android permissions?** No (zero `INTERNET`; no silent install)
 - **New dependencies?** None (uses standard JDK/Android `java.security` `SHA256withECDSA` P-256 + `SHA-256`)

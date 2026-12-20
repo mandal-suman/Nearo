@@ -1,6 +1,6 @@
 # ADR-0002: Double Ratchet Message-Key Lifecycle
 
-- **Status:** Proposed (awaiting owner library/license decision and `v1.0.0` release gate — **do not implement yet**)
+- **Status:** Deferred (Option 4 selected — stay on per-link `Noise_XX` rekeying; preserves Apache-2.0 license, pure-Java build, and avoids homegrown crypto. Revisit `matrix-org/vodozemac` when Rust/JNI toolchain is approved.)
 - **Target milestone:** `v1.2.0` (Phase 3)
 - **Depends on:** `v1.0.0` baseline, [ADR-0001](0001-identity-lifecycle-and-capability-negotiation.md) (`CAPABILITIES` negotiation & downgrade pinning)
 - **Requires new Android permissions?** No (zero `INTERNET`, zero location)

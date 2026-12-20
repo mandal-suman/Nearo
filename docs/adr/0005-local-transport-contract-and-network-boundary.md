@@ -1,6 +1,6 @@
 # ADR-0005: Local Transport Contract and Network-Permission Boundary
 
-- **Status:** Proposed (**STOP gate — explicit owner approval required before modifying `AndroidManifest.xml`, `tools/audit-manifest.sh`, or implementing Phases 6–8 or 11**)
+- **Status:** Accepted — Option A (preserve strict zero-`INTERNET`, zero-location BLE-only boundary for `v1.x`; revisit local Wi-Fi transports only via a dedicated future `bleOnly`/`fullLocal` flavor split)
 - **Target milestones:** Phase 6 (`v1.5.0` LAN), Phase 7 (`v1.6.0` Wi-Fi Direct), Phase 8 (`v1.7.0` Wi-Fi Aware), and boundary contrast for Phase 11 (`v1.10.0` Internet P2P)
 - **Current manifest state:** Zero `INTERNET`, zero location, zero Wi-Fi permissions ([AndroidManifest.xml](../../app/src/main/AndroidManifest.xml), enforced by [tools/audit-manifest.sh](../../tools/audit-manifest.sh))
 

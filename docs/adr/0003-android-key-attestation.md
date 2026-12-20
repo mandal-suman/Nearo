@@ -1,6 +1,6 @@
 # ADR-0003: Android Key Attestation and Offline Verification Boundaries
 
-- **Status:** Proposed (owner decision required before exchanging attestation chains with peers)
+- **Status:** Accepted — Option 1 (local-only key assurance & advisory posture for `v1.3.0`; peer-to-peer attestation deferred until post-Phase 5)
 - **Target milestone:** `v1.3.0` (Phase 4 follow-up)
 - **Depends on:** Phase 4 local key assurance foundation (`KeySecurityLevel`, `DeviceSecurityPosture`, `KeyStoreHelper`)
 - **Requires new Android permissions?** No for local-only posture; **network/infrastructure impact** if remote CRL/revocation checks are requested (§4)
