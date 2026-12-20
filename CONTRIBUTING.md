@@ -37,6 +37,9 @@ If you modify BLE, Room/SQLCipher, Keystore, foreground service, or UI flows, al
 
 ## Git Workflow
 
-- **Branches:** Branch from `main` using descriptive scopes: `feat/<scope>`, `fix/<scope>`, `chore/<scope>`, `docs/<scope>`, or `spike/<scope>`.
-- **Commits:** Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`).
+- **Two branches only:** Nearo maintains exactly two long-lived branches: `main` and `dev`. Do not create `feat/*`, `fix/*`, `chore/*`, `docs/*`, `hotfix/*`, `release/*`, or `spike/*` branches.
+  - `main`: Protected, release-ready baseline. Receives accepted changes via pull request from `dev` only; never push directly or force-push.
+  - `dev`: Active implementation and integration branch. Work on one feature or tightly related fix at a time and keep it buildable.
+- **Commits:** Make small, atomic [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `test:`, `refactor:`, `perf:`, `docs:`, `build:`, `ci:`, `chore:`).
+- **Versioning & Releases:** Every accepted feature update increments both `versionName` and `versionCode` in `app/build.gradle.kts` and updates `CHANGELOG.md` and `README.md`. Open a pull request from `dev` to `main` (the only permitted PR direction), require CI to pass, merge, tag the release on `main` (`vMAJOR.MINOR.PATCH`), and fast-forward `dev` to `main`.
 - **Pull requests:** Keep changes focused on one concern, add unit/instrumented tests for new behavior or bug fixes, and verify CI passes before merging to `main`.

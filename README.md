@@ -180,15 +180,15 @@ Current baseline: **`v0.9.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md)
 
 To produce signed release builds for sideload or Play Store upload without committing secrets, copy [keystore.properties.example](keystore.properties.example) to `keystore.properties` (gitignored) and point `storeFile` at your local `.jks` keystore (or export `NEARO_KEYSTORE_PATH`, `NEARO_KEYSTORE_PASSWORD`, `NEARO_KEY_ALIAS`, and `NEARO_KEY_PASSWORD`).
 
-CI runs automatically on pushes to `main`, `feat/**`, `fix/**`, `chore/**` and pull requests targeting `main` via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs automatically on pushes to `main` and `dev`, and on pull requests targeting `main`, via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 
 ## Git Workflow & Community
 
-- **Branches:** `main` (verified milestone baseline), `feat/<scope>`, `fix/<scope>`, `chore/<scope>`, `docs/<scope>`, `spike/<scope>`
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`)
-- **Releases & Tags:** Annotated semantic version tags (`v0.1.0` through `v0.9.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
+- **Branches:** Exactly two branches — `main` (protected, release-ready baseline) and `dev` (active development). Changes flow `dev` → `main` via pull request.
+- **Commits:** Small, atomic [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `security:`, `test:`, `refactor:`, `perf:`, `docs:`, `build:`, `ci:`, `chore:`)
+- **Releases & Tags:** Every accepted feature update increments `versionName` and `versionCode` with an annotated semantic version tag on `main` (`v0.1.0` through `v0.9.0-alpha`) tracked in [CHANGELOG.md](CHANGELOG.md)
 - **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) for package boundaries, threading rules, and pre-PR verification
 - **Security:** Read [SECURITY.md](SECURITY.md) for cryptographic guarantees, accepted v1.0 limitations, and responsible disclosure
 
