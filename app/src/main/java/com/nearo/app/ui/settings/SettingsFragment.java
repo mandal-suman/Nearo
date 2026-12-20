@@ -9,6 +9,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -27,10 +29,12 @@ import com.nearo.app.crypto.KeySecurityLevel;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.databinding.FragmentSettingsBinding;
 import com.nearo.app.domain.model.LocalProfile;
+import com.nearo.app.security.update.AndroidUpdateVerificationHelper;
 import com.nearo.app.service.NearoForegroundService;
 import com.nearo.app.ui.common.AvatarCatalog;
 import com.nearo.app.ui.onboarding.OnboardingViewModel;
 import com.nearo.app.ui.onboarding.ProfileSetupFragment;
+import com.nearo.app.util.Outcome;
 
 /**
  * Profile, discovery/visibility, privacy/blocking, appearance, and About screen
@@ -43,7 +47,44 @@ public class SettingsFragment extends Fragment {
     @Nullable private FragmentSettingsBinding binding;
     private OnboardingViewModel onboardingViewModel;
     private SettingsViewModel settingsViewModel;
+    private AppContainer appContainer;
+    @Nullable private Uri pendingManifestUri;
     private boolean updatingSwitch = false;
+
+    private final ActivityResultLauncher<String[]> apkPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                Uri manifestUri = pendingManifestUri;
+                pendingManifestUri = null;
+                if (uri == null || manifestUri == null || appContainer == null || !isAdded()) {
+                    return;
+                }
+                appContainer.getExecutors().db().execute(() -> {
+                    Outcome<AndroidUpdateVerificationHelper.VerificationResult> result =
+                            appContainer.getUpdateVerificationHelper()
+                                    .verifyOfflineUpdate(manifestUri, uri);
+                    if (!isAdded()) {
+                        return;
+                    }
+                    requireActivity().runOnUiThread(() -> showUpdateVerificationResult(result));
+                });
+            });
+
+    private final ActivityResultLauncher<String[]> manifestPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || !isAdded()) {
+                    return;
+                }
+                pendingManifestUri = uri;
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.settings_verify_update_pick_apk_title)
+                        .setMessage(R.string.settings_verify_update_pick_apk_body)
+                        .setPositiveButton(R.string.action_continue, (d, w) ->
+                                apkPickerLauncher.launch(new String[]{
+                                        "application/vnd.android.package-archive", "*/*"}))
+                        .setNegativeButton(R.string.action_cancel_request, (d, w) ->
+                                pendingManifestUri = null)
+                        .show();
+            });
 
     @Nullable
     @Override
@@ -66,6 +107,7 @@ public class SettingsFragment extends Fragment {
                 NavHostFragment.findNavController(this).navigateUp());
 
         AppContainer container = ((NearoApp) requireActivity().getApplication()).getContainer();
+        this.appContainer = container;
         onboardingViewModel = new ViewModelProvider(
                 requireActivity(),
                 new OnboardingViewModel.Factory(
@@ -117,6 +159,7 @@ public class SettingsFragment extends Fragment {
         binding.rowDeviceSecurity.setOnClickListener(v -> showDeviceSecurityDialog());
         binding.rowDeleteAllData.setOnClickListener(v -> showDeleteAllDataDialog());
         binding.rowTheme.setOnClickListener(v -> showThemeDialog());
+        binding.rowVerifyUpdate.setOnClickListener(v -> startOfflineUpdateVerification());
 
         binding.settingsAboutVersion.setText(
                 getString(R.string.settings_about_version, BuildConfig.VERSION_NAME));
@@ -339,6 +382,49 @@ public class SettingsFragment extends Fragment {
                         settingsViewModel.wipeAllLocalData())
                 .setNegativeButton(R.string.action_cancel_request, null)
                 .show();
+    }
+
+    private void startOfflineUpdateVerification() {
+        if (appContainer == null || !isAdded()) {
+            return;
+        }
+        if (!appContainer.getUpdateVerificationHelper().isTrustRootConfigured()) {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.settings_verify_update_unconfigured_title)
+                    .setMessage(R.string.settings_verify_update_unconfigured_body)
+                    .setPositiveButton(R.string.action_close, null)
+                    .show();
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_verify_update_pick_manifest_title)
+                .setMessage(R.string.settings_verify_update_pick_manifest_body)
+                .setPositiveButton(R.string.action_continue, (d, w) ->
+                        manifestPickerLauncher.launch(new String[]{"*/*"}))
+                .setNegativeButton(R.string.action_cancel_request, null)
+                .show();
+    }
+
+    private void showUpdateVerificationResult(
+            @NonNull Outcome<AndroidUpdateVerificationHelper.VerificationResult> outcome) {
+        if (!isAdded()) {
+            return;
+        }
+        if (outcome.isSuccess() && outcome.requireValue() != null) {
+            String ver = outcome.requireValue().getManifest().getVersionName();
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.settings_verify_update_passed_title)
+                    .setMessage(getString(R.string.settings_verify_update_passed_body, ver))
+                    .setPositiveButton(R.string.action_close, null)
+                    .show();
+        } else {
+            String reason = outcome.getMessage() != null ? outcome.getMessage() : "verification_failed";
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.settings_verify_update_failed_title)
+                    .setMessage(getString(R.string.settings_verify_update_failed_body, reason))
+                    .setPositiveButton(R.string.action_close, null)
+                    .show();
+        }
     }
 
     private void showThemeDialog() {

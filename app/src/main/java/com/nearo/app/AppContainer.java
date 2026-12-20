@@ -8,6 +8,7 @@ import com.nearo.app.crypto.AndroidDevicePostureProvider;
 import com.nearo.app.crypto.IdentityManager;
 import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
+import com.nearo.app.security.update.AndroidUpdateVerificationHelper;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.data.repo.LocalProfileRepository;
 import com.nearo.app.data.repo.RoomChatRepository;
@@ -53,6 +54,7 @@ public final class AppContainer {
     @NonNull private final IdentityManager identityManager;
     @NonNull private final PassphraseManager passphraseManager;
     @NonNull private final LocalSettingsStore settingsStore;
+    @NonNull private final AndroidUpdateVerificationHelper updateVerificationHelper;
     @NonNull private final LocalProfileRepository profileRepository;
     @NonNull private final RoomContactRepository contactRepository;
     @NonNull private final RoomChatRepository chatRepository;
@@ -76,6 +78,8 @@ public final class AppContainer {
         this.passphraseManager = new PassphraseManager(
                 new File(filesDir, "db_key.enc"), keyStoreHelper);
         this.settingsStore = new LocalSettingsStore(application);
+        this.updateVerificationHelper = new AndroidUpdateVerificationHelper(
+                application, settingsStore, clock);
         this.profileRepository = new LocalProfileRepository(
                 application, settingsStore, identityManager, passphraseManager);
         this.contactRepository = new RoomContactRepository(profileRepository, executors);
@@ -176,6 +180,11 @@ public final class AppContainer {
     @NonNull
     public LocalSettingsStore getSettingsStore() {
         return settingsStore;
+    }
+
+    @NonNull
+    public AndroidUpdateVerificationHelper getUpdateVerificationHelper() {
+        return updateVerificationHelper;
     }
 
     @NonNull

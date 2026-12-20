@@ -250,4 +250,17 @@
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_summary">Accountless, Bluetooth Low Energy only, end-to-end encrypted messaging with zero internet or location permissions.</string>
     <string name="settings_about_tofu_note">Verify safety numbers or QR codes in person to protect against first-contact relay attacks. All data stays encrypted on this device with no cloud backup.</string>
+
+    <string name="settings_verify_update_title">Verify offline update</string>
+    <string name="settings_verify_update_subtitle">Check a signed update manifest and APK file locally without network access</string>
+    <string name="settings_verify_update_unconfigured_title">Update verification not yet configured</string>
+    <string name="settings_verify_update_unconfigured_body">This build does not yet include a pinned offline publisher update key. Once an ECDSA P-256 trust root is added for production releases, you can verify signed manifests and APK files here completely offline.</string>
+    <string name="settings_verify_update_pick_manifest_title">Select signed manifest</string>
+    <string name="settings_verify_update_pick_manifest_body">Choose the signed Nearo update manifest file first, then choose the downloaded APK file to verify locally.</string>
+    <string name="settings_verify_update_pick_apk_title">Select APK file</string>
+    <string name="settings_verify_update_pick_apk_body">Now choose the Nearo APK file to verify its SHA-256 digest and signing certificate against the manifest.</string>
+    <string name="settings_verify_update_passed_title">Update verified</string>
+    <string name="settings_verify_update_passed_body">Version %1$s passed signature, freshness, rollback, SHA-256 digest, and signing-certificate checks. Install only through Android\'s confirmation prompt.</string>
+    <string name="settings_verify_update_failed_title">Update verification failed</string>
+    <string name="settings_verify_update_failed_body">The selected files did not pass offline verification (%1$s). Do not install this file.</string>
 </resources>

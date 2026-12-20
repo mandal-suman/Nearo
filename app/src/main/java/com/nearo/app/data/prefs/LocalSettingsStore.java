@@ -22,6 +22,7 @@ public final class LocalSettingsStore {
     private static final String KEY_DISCOVERABLE = "discoverable";
     private static final String KEY_SESSION_TIMEOUT_MIN = "session_timeout_min";
     private static final String KEY_THEME_MODE = "theme_mode";
+    private static final String KEY_HIGHEST_VERIFIED_UPDATE_CODE = "highest_verified_update_code";
 
     public static final int DEFAULT_SESSION_TIMEOUT_MIN = 10;
     public static final int THEME_SYSTEM = 0;
@@ -85,6 +86,17 @@ public final class LocalSettingsStore {
     public void setThemeMode(int mode) {
         int clamped = (mode >= THEME_SYSTEM && mode <= THEME_DARK) ? mode : THEME_SYSTEM;
         prefs.edit().putInt(KEY_THEME_MODE, clamped).apply();
+    }
+
+    public long getHighestVerifiedUpdateCode() {
+        return Math.max(0L, prefs.getLong(KEY_HIGHEST_VERIFIED_UPDATE_CODE, 0L));
+    }
+
+    public void updateHighestVerifiedUpdateCode(long versionCode) {
+        long current = getHighestVerifiedUpdateCode();
+        if (versionCode > current) {
+            prefs.edit().putLong(KEY_HIGHEST_VERIFIED_UPDATE_CODE, versionCode).apply();
+        }
     }
 
     public static int toNightMode(int themeMode) {

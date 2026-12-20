@@ -463,6 +463,35 @@
                     android:textAppearance="@style/TextAppearance.Nearo.Supporting"
                     android:textColor="@color/nearo_on_surface_variant" />
 
+                <LinearLayout
+                    android:id="@+id/rowVerifyUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:orientation="vertical"
+                    android:paddingVertical="@dimen/space_3">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_verify_update_title"
+                        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                        android:textColor="@color/nearo_on_surface" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_1"
+                        android:text="@string/settings_verify_update_subtitle"
+                        android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+                        android:textColor="@color/nearo_on_surface_variant" />
+                </LinearLayout>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenSpike"
                     style="@style/Widget.Nearo.Button.Secondary"
