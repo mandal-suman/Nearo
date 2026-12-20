@@ -137,7 +137,7 @@ Current baseline: **`v0.9.0-alpha`** on `main` (see [CHANGELOG.md](CHANGELOG.md)
 
 | Verification Check | Latest Observed Result |
 |---|---|
-| **JVM unit & fuzz tests** (`./gradlew testDebugUnitTest`) | `74/74` passed (`0` failures, `0` skipped) |
+| **JVM unit & fuzz tests** (`./gradlew testDebugUnitTest`) | `73/73` passed (`0` failures, `0` skipped) |
 | **On-device instrumented tests** (`./gradlew connectedDebugAndroidTest` on `SM-A376E`, Android 17 / API 37) | `9/9` passed (`StorageSecurity`, `Onboarding`, `Discovery`, `OutboxPersistence`, `SettingsFlow`) |
 | **Backup exclusion** (`adb shell bmgr backupnow com.nearo.app`) | `Backup is not allowed` |
 | **Static lint** (`./gradlew lint`) | `0` errors (`69` warnings) |
