@@ -1,6 +1,6 @@
 # ADR-0001: Identity Lifecycle and Authenticated Capability Negotiation
 
-- **Status:** Proposed (awaiting owner review; do **not** implement until `v1.0.0` gate is accepted or owner explicitly authorizes Phase 2 coding)
+- **Status:** Accepted (recommended defaults approved; implemented on `dev` ahead of `v1.0.0` release gate — version stays at `0.9.0-alpha` until `v1.0.0` ships)
 - **Target milestone:** `v1.1.0` (Phase 2)
 - **Current baseline:** `v0.9.0-alpha` (`PROTOCOL_VERSION = 0x01`, `versionCode = 9`)
 - **Requires new Android permissions?** No (zero `INTERNET`, zero location, zero new dependencies)
@@ -210,8 +210,8 @@ Therefore, a `v1.1.0` peer **cannot** fall back to `BASELINE_NOISE_XX` in-place 
 - Zero new Android permissions, zero new dependencies, and zero change to `Noise_XX` handshake bytes.
 - Unblocks future Phase 3 (`v1.2.0` Double Ratchet), transport adapters (`v1.5.0+`), and hybrid PQ (`v1.17.0`).
 
-### Trade-offs & Open Questions for Owner
-1. **`v1.0.0` compatibility policy (§6):** Approve Option (A) fresh-link `BASELINE_NOISE_XX` fallback (minor `v1.1.0`) vs Option (B) strict rejection (major `v2.0.0`).
-2. **ErrorCode addition:** Decide whether to add `ErrorCode.CAPABILITY_MISMATCH` or reuse `ErrorCode.UNSUPPORTED_VERSION`.
-3. **Symmetric safety numbers:** Confirm keeping `Fingerprint.safetyNumber` (`v1`) unchanged in `v1.1.0` to avoid invalidating existing comparisons.
-4. **Contact key-change UX:** Confirm keeping key-change handling as "distinct `UNVERIFIED` contact" in `v1.1.0`, deferring any "Mark old contact as replaced" UI to a dedicated UX update.
+### Trade-offs & Approved Decisions
+1. **`v1.0.0` compatibility policy (§6):** Approved Option (A) — fresh-link `BASELINE_NOISE_XX` fallback (minor `v1.1.0`, zero AEAD nonce desync).
+2. **ErrorCode addition:** Approved adding `ErrorCode.CAPABILITY_MISMATCH`.
+3. **Symmetric safety numbers:** Keep `Fingerprint.safetyNumber` (`v1`) unchanged in `v1.1.0`.
+4. **Contact key-change UX:** Keep a changed peer key as a separate `UNVERIFIED` contact in `v1.1.0`; defer "Mark old contact as replaced" UI.
