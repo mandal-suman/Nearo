@@ -14,7 +14,8 @@ public enum FrameType {
     MESSAGE(0x06),
     ACK(0x07),
     PING(0x08),
-    DISCONNECT(0x09);
+    DISCONNECT(0x09),
+    CAPABILITIES(0x0A);
 
     private final byte code;
 

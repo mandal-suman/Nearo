@@ -61,7 +61,19 @@ public final class ProtocolConstants {
     public static final long CONNECT_TIMEOUT_MS = 10_000L;
     public static final long MTU_TIMEOUT_MS = 5_000L;
     public static final long HANDSHAKE_TIMEOUT_MS = 10_000L;
+    public static final long NEGOTIATION_TIMEOUT_MS = 5_000L;
     public static final long IDLE_TIMEOUT_MS = 60_000L;
+
+    /** Authenticated capability negotiation constants (ADR-0001). */
+    public static final byte CAPABILITIES_VERSION = 0x01;
+    public static final int MIN_NEGOTIATED_FRAME_BYTES = 512;
+    public static final int MAX_MANDATORY_FEATURES = 16;
+    public static final int MAX_OPTIONAL_FEATURES = 32;
+    public static final int MAX_SUPPORTED_TRANSPORTS = 8;
+    public static final byte SECURITY_PROFILE_BASELINE_NOISE_XX = 0x01;
+    public static final int FEATURE_CAPABILITY_NEGOTIATION_V1 = 0x0001;
+    public static final int TRANSPORT_BLE_GATT = 0x01;
+    public static final long LEGACY_FALLBACK_TTL_MS = 60_000L;
 
     public static final byte REJECT_REASON_DECLINED = 0x00;
     public static final byte ACK_STATUS_RECEIVED = 0x00;
