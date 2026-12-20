@@ -1,6 +1,7 @@
 package com.nearo.app.crypto;
 
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyInfo;
 import android.security.keystore.KeyProperties;
 
 import androidx.annotation.NonNull;
@@ -12,10 +13,12 @@ import com.nearo.app.util.Outcome;
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.security.ProviderException;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
@@ -33,13 +36,19 @@ public final class KeyStoreHelper implements KeyWrapper {
     private static final int GCM_TAG_BITS = 128;
 
     private final String keyAlias;
+    private final boolean preferStrongBox;
 
     public KeyStoreHelper() {
-        this(DEFAULT_ALIAS);
+        this(DEFAULT_ALIAS, true);
     }
 
     public KeyStoreHelper(@NonNull String keyAlias) {
+        this(keyAlias, true);
+    }
+
+    public KeyStoreHelper(@NonNull String keyAlias, boolean preferStrongBox) {
         this.keyAlias = keyAlias;
+        this.preferStrongBox = preferStrongBox;
     }
 
     @NonNull
@@ -109,22 +118,68 @@ public final class KeyStoreHelper implements KeyWrapper {
     }
 
     @NonNull
+    @Override
+    public synchronized KeySecurityLevel getSecurityLevel() {
+        try {
+            SecretKey key = getExistingKey();
+            if (key == null) {
+                return KeySecurityLevel.UNKNOWN;
+            }
+            SecretKeyFactory factory = SecretKeyFactory.getInstance(
+                    key.getAlgorithm(), ANDROID_KEYSTORE);
+            KeyInfo keyInfo = (KeyInfo) factory.getKeySpec(key, KeyInfo.class);
+            return mapKeyInfoSecurityLevel(keyInfo.getSecurityLevel());
+        } catch (GeneralSecurityException | RuntimeException e) {
+            NLog.w(TAG, "getSecurityLevel failed: " + e.getClass().getSimpleName());
+            return KeySecurityLevel.UNKNOWN;
+        }
+    }
+
+    @NonNull
+    static KeySecurityLevel mapKeyInfoSecurityLevel(int keyInfoLevel) {
+        switch (keyInfoLevel) {
+            case KeyProperties.SECURITY_LEVEL_STRONGBOX:
+                return KeySecurityLevel.STRONGBOX;
+            case KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT:
+                return KeySecurityLevel.TRUSTED_ENVIRONMENT;
+            case KeyProperties.SECURITY_LEVEL_SOFTWARE:
+                return KeySecurityLevel.SOFTWARE;
+            default:
+                return KeySecurityLevel.UNKNOWN;
+        }
+    }
+
+    @NonNull
     private SecretKey getOrCreateKey() throws GeneralSecurityException {
         SecretKey existing = getExistingKey();
         if (existing != null) {
             return existing;
         }
+        if (preferStrongBox) {
+            try {
+                return generateKey(true);
+            } catch (ProviderException e) {
+                NLog.w(TAG, "StrongBox unavailable, falling back to default Keystore");
+            }
+        }
+        return generateKey(false);
+    }
+
+    @NonNull
+    private SecretKey generateKey(boolean strongBoxBacked) throws GeneralSecurityException {
         KeyGenerator generator = KeyGenerator.getInstance(
                 KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
-        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
                 keyAlias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(KEY_SIZE_BITS)
-                .setRandomizedEncryptionRequired(true)
-                .build();
-        generator.init(spec);
+                .setRandomizedEncryptionRequired(true);
+        if (strongBoxBacked) {
+            builder.setIsStrongBoxBacked(true);
+        }
+        generator.init(builder.build());
         return generator.generateKey();
     }
 

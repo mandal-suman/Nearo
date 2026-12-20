@@ -17,4 +17,12 @@ public interface KeyWrapper {
     Outcome<byte[]> unwrap(@NonNull byte[] wrappedBlob);
 
     void deleteKey();
+
+    /**
+     * Reports the protection level of the backing wrapping key without exposing key material.
+     */
+    @NonNull
+    default KeySecurityLevel getSecurityLevel() {
+        return KeySecurityLevel.UNKNOWN;
+    }
 }
