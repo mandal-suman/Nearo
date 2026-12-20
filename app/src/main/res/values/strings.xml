@@ -221,6 +221,27 @@
     <string name="settings_delete_all_confirm_body">Permanently deletes your profile, contacts, conversations, messages, blocked keys, and cryptographic identity from this phone, and generates a new local identity. This cannot be undone.</string>
     <string name="action_delete_all_data">Delete all data</string>
 
+    <string name="settings_device_security_title">Device key protection</string>
+    <string name="settings_device_security_checking">Checking local key protection…</string>
+    <string name="settings_key_level_strongbox">StrongBox secure hardware</string>
+    <string name="settings_key_level_tee">Trusted execution environment (TEE)</string>
+    <string name="settings_key_level_software">Software-only Keystore (not hardware-backed)</string>
+    <string name="settings_key_level_unknown">Protection level unavailable</string>
+    <string name="settings_device_security_no_warnings">No advisory risk signals detected</string>
+    <string name="settings_device_security_warning_one">1 advisory risk signal · Tap for details</string>
+    <string name="settings_device_security_warning_many">%1$d advisory risk signals · Tap for details</string>
+    <string name="settings_device_security_dialog_note">These checks run locally with no network access. Risk signals are best-effort warnings only and cannot prove whether a device is compromised or tamper-proof.</string>
+    <string name="settings_device_security_dialog_level">Wrapping key: %1$s</string>
+    <string name="settings_device_security_dialog_signals">Advisory signals:</string>
+    <string name="settings_risk_software_keystore">• Keystore reports software-only key protection</string>
+    <string name="settings_risk_key_level_unknown">• Keystore protection level could not be verified</string>
+    <string name="settings_risk_debugger">• A debugger is attached to this process</string>
+    <string name="settings_risk_debuggable_build">• Debuggable build detected</string>
+    <string name="settings_risk_test_keys">• Platform build uses test-keys tags</string>
+    <string name="settings_risk_emulator">• Emulator build properties detected</string>
+    <string name="settings_risk_root_binary">• Common root binary path observed (heuristic only)</string>
+    <string name="action_close">Close</string>
+
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_system">System default</string>
     <string name="settings_theme_light">Light</string>

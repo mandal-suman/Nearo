@@ -315,6 +315,44 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/rowDeviceSecurity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:orientation="vertical"
+                    android:paddingVertical="@dimen/space_3">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_device_security_title"
+                        android:textAppearance="@style/TextAppearance.Nearo.BodyProminent"
+                        android:textColor="@color/nearo_on_surface" />
+
+                    <TextView
+                        android:id="@+id/settingsKeySecurityValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_1"
+                        android:text="@string/settings_device_security_checking"
+                        android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+                        android:textColor="@color/nearo_on_surface_variant" />
+
+                    <TextView
+                        android:id="@+id/settingsDeviceWarnings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_1"
+                        android:textAppearance="@style/TextAppearance.Nearo.Supporting"
+                        android:textColor="@color/nearo_on_surface_variant"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/rowDeleteAllData"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

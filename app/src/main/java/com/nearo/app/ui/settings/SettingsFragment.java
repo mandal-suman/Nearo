@@ -21,6 +21,9 @@ import com.nearo.app.AppContainer;
 import com.nearo.app.BuildConfig;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
+import com.nearo.app.crypto.DeviceRiskSignal;
+import com.nearo.app.crypto.DeviceSecurityPosture;
+import com.nearo.app.crypto.KeySecurityLevel;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.databinding.FragmentSettingsBinding;
 import com.nearo.app.domain.model.LocalProfile;
@@ -77,6 +80,7 @@ public class SettingsFragment extends Fragment {
                         container.getDiscoveryManager(),
                         container.getContactRepository(),
                         container.getExecutors(),
+                        container.getDevicePostureProvider()::evaluateCurrentPosture,
                         container::resetAllLocalData))
                 .get(SettingsViewModel.class);
 
@@ -110,6 +114,7 @@ public class SettingsFragment extends Fragment {
         binding.rowBatteryGuidance.setOnClickListener(v -> showBatteryGuidanceDialog());
         binding.rowBlockedKeys.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.action_settings_to_connections));
+        binding.rowDeviceSecurity.setOnClickListener(v -> showDeviceSecurityDialog());
         binding.rowDeleteAllData.setOnClickListener(v -> showDeleteAllDataDialog());
         binding.rowTheme.setOnClickListener(v -> showThemeDialog());
 
@@ -184,6 +189,23 @@ public class SettingsFragment extends Fragment {
             binding.settingsThemeValue.setText(themeLabelFor(mode));
         });
 
+        settingsViewModel.getDevicePosture().observe(getViewLifecycleOwner(), posture -> {
+            if (binding == null || posture == null) {
+                return;
+            }
+            binding.settingsKeySecurityValue.setText(keySecurityLabelFor(posture.getKeySecurityLevel()));
+            int count = posture.getRiskSignals().size();
+            binding.settingsDeviceWarnings.setVisibility(View.VISIBLE);
+            if (count == 0) {
+                binding.settingsDeviceWarnings.setText(R.string.settings_device_security_no_warnings);
+            } else if (count == 1) {
+                binding.settingsDeviceWarnings.setText(R.string.settings_device_security_warning_one);
+            } else {
+                binding.settingsDeviceWarnings.setText(
+                        getString(R.string.settings_device_security_warning_many, count));
+            }
+        });
+
         settingsViewModel.getWiping().observe(getViewLifecycleOwner(), wiping -> {
             if (binding != null) {
                 binding.rowDeleteAllData.setEnabled(!Boolean.TRUE.equals(wiping));
@@ -246,6 +268,66 @@ public class SettingsFragment extends Fragment {
             Intent appSettings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
             appSettings.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
             startActivity(appSettings);
+        }
+    }
+
+    private void showDeviceSecurityDialog() {
+        DeviceSecurityPosture posture = settingsViewModel.getDevicePosture().getValue();
+        if (posture == null) {
+            return;
+        }
+        StringBuilder body = new StringBuilder();
+        body.append(getString(
+                R.string.settings_device_security_dialog_level,
+                getString(keySecurityLabelFor(posture.getKeySecurityLevel()))));
+        body.append("\n\n");
+        if (posture.hasWarnings()) {
+            body.append(getString(R.string.settings_device_security_dialog_signals)).append('\n');
+            for (DeviceRiskSignal signal : posture.getRiskSignals()) {
+                body.append(getString(riskSignalLabelFor(signal))).append('\n');
+            }
+            body.append('\n');
+        }
+        body.append(getString(R.string.settings_device_security_dialog_note));
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_device_security_title)
+                .setMessage(body.toString())
+                .setPositiveButton(R.string.action_close, null)
+                .show();
+    }
+
+    private int keySecurityLabelFor(@NonNull KeySecurityLevel level) {
+        switch (level) {
+            case STRONGBOX:
+                return R.string.settings_key_level_strongbox;
+            case TRUSTED_ENVIRONMENT:
+                return R.string.settings_key_level_tee;
+            case SOFTWARE:
+                return R.string.settings_key_level_software;
+            case UNKNOWN:
+            default:
+                return R.string.settings_key_level_unknown;
+        }
+    }
+
+    private int riskSignalLabelFor(@NonNull DeviceRiskSignal signal) {
+        switch (signal) {
+            case SOFTWARE_ONLY_KEYSTORE:
+                return R.string.settings_risk_software_keystore;
+            case KEY_LEVEL_UNKNOWN:
+                return R.string.settings_risk_key_level_unknown;
+            case DEBUGGER_ATTACHED:
+                return R.string.settings_risk_debugger;
+            case DEBUGGABLE_BUILD:
+                return R.string.settings_risk_debuggable_build;
+            case TEST_KEYS_BUILD:
+                return R.string.settings_risk_test_keys;
+            case EMULATOR_INDICATORS:
+                return R.string.settings_risk_emulator;
+            case ROOT_BINARY_PRESENT:
+            default:
+                return R.string.settings_risk_root_binary;
         }
     }
 

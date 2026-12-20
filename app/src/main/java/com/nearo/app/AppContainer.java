@@ -4,6 +4,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 
+import com.nearo.app.crypto.AndroidDevicePostureProvider;
 import com.nearo.app.crypto.IdentityManager;
 import com.nearo.app.crypto.KeyStoreHelper;
 import com.nearo.app.crypto.PassphraseManager;
@@ -48,6 +49,7 @@ public final class AppContainer {
     @NonNull private final Executors executors;
     @NonNull private final Clock clock;
     @NonNull private final KeyStoreHelper keyStoreHelper;
+    @NonNull private final AndroidDevicePostureProvider devicePostureProvider;
     @NonNull private final IdentityManager identityManager;
     @NonNull private final PassphraseManager passphraseManager;
     @NonNull private final LocalSettingsStore settingsStore;
@@ -65,6 +67,8 @@ public final class AppContainer {
         this.executors = new Executors();
         this.clock = new SystemClock();
         this.keyStoreHelper = new KeyStoreHelper();
+        this.devicePostureProvider = new AndroidDevicePostureProvider(
+                application, keyStoreHelper, clock);
 
         File filesDir = application.getFilesDir();
         this.identityManager = new IdentityManager(
@@ -162,6 +166,11 @@ public final class AppContainer {
     @NonNull
     public IdentityManager getIdentityManager() {
         return identityManager;
+    }
+
+    @NonNull
+    public AndroidDevicePostureProvider getDevicePostureProvider() {
+        return devicePostureProvider;
     }
 
     @NonNull

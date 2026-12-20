@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.nearo.app.crypto.DeviceSecurityPosture;
 import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.domain.discovery.DiscoverySessionManager;
 import com.nearo.app.domain.model.BlockedKey;
@@ -14,6 +15,7 @@ import com.nearo.app.util.Executors;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * ViewModel for {@link SettingsFragment} managing discovery visibility, session timeout,
@@ -26,11 +28,13 @@ public final class SettingsViewModel extends ViewModel {
     private final DiscoverySessionManager discoveryManager;
     private final ContactRepository contactRepository;
     private final Executors executors;
+    private final Supplier<DeviceSecurityPosture> postureLoader;
     private final Runnable resetAllDataAction;
 
     private final MutableLiveData<Boolean> discoverable = new MutableLiveData<>();
     private final MutableLiveData<Integer> sessionTimeoutMinutes = new MutableLiveData<>();
     private final MutableLiveData<Integer> themeMode = new MutableLiveData<>();
+    private final MutableLiveData<DeviceSecurityPosture> devicePosture = new MutableLiveData<>();
     private final MutableLiveData<Boolean> wiping = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> wipeCompleted = new MutableLiveData<>(false);
 
@@ -39,11 +43,13 @@ public final class SettingsViewModel extends ViewModel {
             @NonNull DiscoverySessionManager discoveryManager,
             @NonNull ContactRepository contactRepository,
             @NonNull Executors executors,
+            @NonNull Supplier<DeviceSecurityPosture> postureLoader,
             @NonNull Runnable resetAllDataAction) {
         this.settingsStore = Objects.requireNonNull(settingsStore);
         this.discoveryManager = Objects.requireNonNull(discoveryManager);
         this.contactRepository = Objects.requireNonNull(contactRepository);
         this.executors = Objects.requireNonNull(executors);
+        this.postureLoader = Objects.requireNonNull(postureLoader);
         this.resetAllDataAction = Objects.requireNonNull(resetAllDataAction);
         refreshSettings();
     }
@@ -52,6 +58,12 @@ public final class SettingsViewModel extends ViewModel {
         discoverable.setValue(settingsStore.isDiscoverable());
         sessionTimeoutMinutes.setValue(settingsStore.getSessionTimeoutMinutes());
         themeMode.setValue(settingsStore.getThemeMode());
+        executors.db().execute(() -> devicePosture.postValue(postureLoader.get()));
+    }
+
+    @NonNull
+    public LiveData<DeviceSecurityPosture> getDevicePosture() {
+        return devicePosture;
     }
 
     @NonNull
@@ -122,6 +134,7 @@ public final class SettingsViewModel extends ViewModel {
         private final DiscoverySessionManager discoveryManager;
         private final ContactRepository contactRepository;
         private final Executors executors;
+        private final Supplier<DeviceSecurityPosture> postureLoader;
         private final Runnable resetAllDataAction;
 
         public Factory(
@@ -129,11 +142,13 @@ public final class SettingsViewModel extends ViewModel {
                 @NonNull DiscoverySessionManager discoveryManager,
                 @NonNull ContactRepository contactRepository,
                 @NonNull Executors executors,
+                @NonNull Supplier<DeviceSecurityPosture> postureLoader,
                 @NonNull Runnable resetAllDataAction) {
             this.settingsStore = settingsStore;
             this.discoveryManager = discoveryManager;
             this.contactRepository = contactRepository;
             this.executors = executors;
+            this.postureLoader = postureLoader;
             this.resetAllDataAction = resetAllDataAction;
         }
 
@@ -147,6 +162,7 @@ public final class SettingsViewModel extends ViewModel {
                         discoveryManager,
                         contactRepository,
                         executors,
+                        postureLoader,
                         resetAllDataAction);
             }
             throw new IllegalArgumentException("Unknown ViewModel class: " + modelClass.getName());
