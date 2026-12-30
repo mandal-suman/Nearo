@@ -107,7 +107,13 @@ public final class AndroidUpdateVerificationHelper {
         }
         UpdateManifest manifest = manifestOut.requireValue();
 
-        File tempApk = new File(appContext.getCacheDir(), "nearo_update_verify.tmp");
+        File tempApk;
+        try {
+            tempApk = File.createTempFile("nearo_update_verify_", ".tmp", appContext.getCacheDir());
+        } catch (IOException e) {
+            NLog.w(TAG, "Failed creating temp verification file: " + e.getClass().getSimpleName());
+            return Outcome.failure(ErrorCode.STORAGE_ERROR, "temp_file_failed");
+        }
         try {
             byte[] apkDigest = copyAndHashApk(apkUri, tempApk);
             if (apkDigest == null) {
