@@ -129,6 +129,24 @@ public class NearoShieldEngineTest {
         assertEquals(ShieldAction.WARN, over.getAction());
         assertEquals("input_exceeds_max_length", over.getReasonCode());
 
+        String longWithThreat = "a ".repeat(510) + "i will kill you";
+        ShieldDecision overThreat = NearoShieldEngine.evaluate(
+                longWithThreat, ShieldPolicy.defaultEnabled());
+        assertEquals(ShieldAction.BLOCK, overThreat.getAction());
+        assertEquals(ShieldCategory.THREAT, overThreat.getCategory());
+
+        // Word-boundary protection prevents substring false positives in benign text.
+        String[] benignSubstrings = {
+                "Kumar Jain attended the lecture today.",
+                "We saw a gander near the campus pond.",
+                "Her research examines जातिगत equality in schools."
+        };
+        for (String sample : benignSubstrings) {
+            ShieldDecision d = NearoShieldEngine.evaluate(sample, ShieldPolicy.defaultEnabled());
+            assertEquals("Expected ALLOW for benign substring sample: " + sample,
+                    ShieldAction.ALLOW, d.getAction());
+        }
+
         Random rng = new Random(0x511E1DL);
         ShieldPolicy policy = ShieldPolicy.strictWithProfanityWarn();
         for (int i = 0; i < 2_000; i++) {

@@ -24,9 +24,11 @@ import java.util.Set;
 public final class NearoShieldEngine {
 
     public static final int MAX_INPUT_CHARS = 1000;
+    private static final int OVERLAP_CHARS = 256;
+    private static final int MAX_SCAN_WINDOWS = 8;
 
     private static final List<String> DISCUSSION_OR_COUNTERSPEECH_MARKERS = List.of(
-            "history of", "discussion about", "discuss ", "against hate", "oppose hate",
+            "history of", "discussion about", "discuss", "against hate", "oppose hate",
             "stop hate", "combat hate", "condemn", "educational", "article about",
             "news about", "study of", "research on", "respect all", "equality for",
             "discrimination against", "reported that", "quoted",
@@ -105,13 +107,48 @@ public final class NearoShieldEngine {
             return ShieldDecision.allow(Collections.emptySet());
         }
         if (rawMessage.length() > MAX_INPUT_CHARS) {
-            return new ShieldDecision(
-                    ShieldAction.WARN,
-                    ShieldCategory.NONE,
-                    "input_exceeds_max_length",
-                    TextNormalizer.detectScripts(rawMessage.substring(0, MAX_INPUT_CHARS)));
+            return evaluateOversized(rawMessage, policy);
         }
 
+        return evaluateWindow(rawMessage, policy);
+    }
+
+    @NonNull
+    private static ShieldDecision evaluateOversized(
+            @NonNull String rawMessage,
+            @NonNull ShieldPolicy policy) {
+        Set<TextNormalizer.Script> scripts = EnumSet.noneOf(TextNormalizer.Script.class);
+        ShieldDecision worst = new ShieldDecision(
+                ShieldAction.WARN,
+                ShieldCategory.NONE,
+                "input_exceeds_max_length",
+                Collections.emptySet());
+        int step = Math.max(1, MAX_INPUT_CHARS - OVERLAP_CHARS);
+        int windows = 0;
+        for (int start = 0; start < rawMessage.length() && windows < MAX_SCAN_WINDOWS; start += step) {
+            int end = Math.min(rawMessage.length(), start + MAX_INPUT_CHARS);
+            String chunk = rawMessage.substring(start, end);
+            scripts.addAll(TextNormalizer.detectScripts(chunk));
+            ShieldDecision d = evaluateWindow(chunk, policy);
+            if (severity(d.getAction()) > severity(worst.getAction())) {
+                worst = d;
+            }
+            windows++;
+            if (end == rawMessage.length()) {
+                break;
+            }
+        }
+        return new ShieldDecision(
+                worst.getAction(),
+                worst.getCategory(),
+                worst.getReasonCode(),
+                scripts);
+    }
+
+    @NonNull
+    private static ShieldDecision evaluateWindow(
+            @NonNull String rawMessage,
+            @NonNull ShieldPolicy policy) {
         Set<TextNormalizer.Script> scripts = TextNormalizer.detectScripts(rawMessage);
         String skeleton = TextNormalizer.toMatchingSkeleton(rawMessage);
         boolean discussionContext = containsAnyPhrase(skeleton, DISCUSSION_OR_COUNTERSPEECH_MARKERS);
@@ -186,12 +223,7 @@ public final class NearoShieldEngine {
     }
 
     private static boolean containsAnyPhrase(@NonNull String haystack, @NonNull List<String> phrases) {
-        for (String phrase : phrases) {
-            if (haystack.contains(phrase)) {
-                return true;
-            }
-        }
-        return false;
+        return containsAnyWord(haystack, phrases);
     }
 
     private static boolean containsAnyWord(@NonNull String haystack, @NonNull List<String> words) {
@@ -211,7 +243,14 @@ public final class NearoShieldEngine {
     }
 
     private static boolean isWordChar(char ch) {
-        return Character.isLetterOrDigit(ch);
+        if (Character.isLetterOrDigit(ch)) {
+            return true;
+        }
+        // Include Indic vowel signs, halants, and other combining marks as part of words.
+        int type = Character.getType(ch);
+        return type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
     }
 
     private static int severity(@NonNull ShieldAction action) {
