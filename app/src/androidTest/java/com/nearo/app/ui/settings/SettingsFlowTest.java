@@ -97,4 +97,47 @@ public class SettingsFlowTest {
             assertTrue(app.getContainer().getSettingsStore().getSessionTimeoutMinutes() == 10);
         }
     }
+
+    @Test
+    public void shieldToggleAndEditionLanRowVisibilityWorkOnDevice() {
+        Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        NearoApp app = (NearoApp) ctx.getApplicationContext();
+        boolean expectsLanRow = app.getContainer().getEditionTransportHooks().isLanSupported();
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Espresso.onView(ViewMatchers.withId(R.id.action_open_settings))
+                    .perform(ViewActions.click());
+
+            // LAN row MUST be hidden in bleOnly and visible (off by default) in connected.
+            Espresso.onView(ViewMatchers.withId(R.id.rowLanDiscovery))
+                    .check(ViewAssertions.matches(
+                            expectsLanRow
+                                    ? ViewMatchers.withEffectiveVisibility(ViewMatchers.Visibility.VISIBLE)
+                                    : ViewMatchers.withEffectiveVisibility(ViewMatchers.Visibility.GONE)));
+
+            // Nearo Shield starts off, with profanity sub-row hidden.
+            Espresso.onView(ViewMatchers.withId(R.id.switchShieldEnabled))
+                    .perform(ViewActions.scrollTo())
+                    .check(ViewAssertions.matches(ViewMatchers.isNotChecked()));
+            Espresso.onView(ViewMatchers.withId(R.id.rowShieldProfanity))
+                    .check(ViewAssertions.matches(
+                            ViewMatchers.withEffectiveVisibility(ViewMatchers.Visibility.GONE)));
+
+            // Enabling Shield persists preference and reveals independent profanity control.
+            Espresso.onView(ViewMatchers.withId(R.id.switchShieldEnabled))
+                    .perform(ViewActions.click());
+            assertTrue(app.getContainer().getSettingsStore().isShieldEnabled());
+            Espresso.onView(ViewMatchers.withId(R.id.rowShieldProfanity))
+                    .perform(ViewActions.scrollTo())
+                    .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
+
+            // Turning Shield off hides profanity control again.
+            Espresso.onView(ViewMatchers.withId(R.id.switchShieldEnabled))
+                    .perform(ViewActions.scrollTo(), ViewActions.click());
+            assertFalse(app.getContainer().getSettingsStore().isShieldEnabled());
+            Espresso.onView(ViewMatchers.withId(R.id.rowShieldProfanity))
+                    .check(ViewAssertions.matches(
+                            ViewMatchers.withEffectiveVisibility(ViewMatchers.Visibility.GONE)));
+        }
+    }
 }

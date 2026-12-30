@@ -63,4 +63,45 @@ public class DiscoveryScreenTest {
                     .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
         }
     }
+
+    @Test
+    public void campusModeAndTemporaryRoomLifecycleWorkOnDevice() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Espresso.onView(ViewMatchers.withId(R.id.campusModeSubtitle))
+                    .check(ViewAssertions.matches(ViewMatchers.withText(R.string.campus_mode_subtitle_off)));
+            Espresso.onView(ViewMatchers.withId(R.id.btnLocalRooms))
+                    .check(ViewAssertions.matches(ViewMatchers.withText("Rooms (0)")));
+
+            // Create a temporary local room via dialog
+            Espresso.onView(ViewMatchers.withId(R.id.btnLocalRooms))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText(R.string.rooms_action_create))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withHint(R.string.rooms_create_hint))
+                    .perform(ViewActions.replaceText("Study Lab"), ViewActions.closeSoftKeyboard());
+            Espresso.onView(ViewMatchers.withText(R.string.rooms_action_create))
+                    .perform(ViewActions.click());
+
+            // Verify count updates to Rooms (1)
+            Espresso.onView(ViewMatchers.withId(R.id.btnLocalRooms))
+                    .check(ViewAssertions.matches(ViewMatchers.withText("Rooms (1)")));
+
+            // Start Campus Mode (30 minutes)
+            Espresso.onView(ViewMatchers.withId(R.id.campusModeToggleArea))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText(R.string.campus_mode_duration_30))
+                    .perform(ViewActions.click());
+            // Allow dialog dim-layer fade animation to finish on Android 17 before next tap.
+            android.os.SystemClock.sleep(500);
+            Espresso.onView(ViewMatchers.withId(R.id.campusModeSubtitle))
+                    .check(ViewAssertions.matches(ViewMatchers.withText(
+                            org.hamcrest.Matchers.startsWith("Active"))));
+            Espresso.onView(ViewMatchers.withId(R.id.campusModeToggleArea))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText(R.string.campus_mode_action_stop))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withId(R.id.campusModeSubtitle))
+                    .check(ViewAssertions.matches(ViewMatchers.withText(R.string.campus_mode_subtitle_off)));
+        }
+    }
 }
