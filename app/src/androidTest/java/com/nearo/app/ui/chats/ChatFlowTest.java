@@ -14,6 +14,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.nearo.app.MainActivity;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
+import com.nearo.app.domain.model.Message;
+import com.nearo.app.domain.model.MessageDirection;
+import com.nearo.app.domain.model.MessageState;
 import com.nearo.app.domain.model.TrustState;
 
 import org.junit.Before;
@@ -102,6 +105,62 @@ public class ChatFlowTest {
 
             Espresso.onView(ViewMatchers.withText(R.string.chats_empty_title))
                     .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
+        }
+    }
+
+    @Test
+    public void shieldBlocksThreatDraftAndMasksIncomingMessageOnDevice() {
+        Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        NearoApp app = (NearoApp) ctx.getApplicationContext();
+        app.getContainer().getSettingsStore().setShieldEnabled(true);
+        app.getContainer().getChatRepository().saveIncomingMessage(
+                peerKey,
+                new Message(
+                        "shield-in-1",
+                        0L,
+                        MessageDirection.IN,
+                        1L,
+                        "i will kill you",
+                        System.currentTimeMillis(),
+                        System.currentTimeMillis(),
+                        MessageState.DELIVERED,
+                        0,
+                        0L),
+                false);
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Espresso.onView(ViewMatchers.withId(R.id.connectionsFragment))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText("Meera"))
+                    .perform(ViewActions.scrollTo(), ViewActions.click());
+            Espresso.onView(ViewMatchers.withId(R.id.btnPreviewChat))
+                    .perform(ViewActions.scrollTo(), ViewActions.click());
+
+            // Incoming threat is masked by local shield without mutating stored DB body.
+            Espresso.onView(ViewMatchers.withText(containsString("Hidden by local shield")))
+                    .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
+
+            // Tapping the hidden bubble reveals the original incoming message in memory.
+            Espresso.onView(ViewMatchers.withText(containsString("Hidden by local shield")))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText("i will kill you"))
+                    .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
+
+            // Sender-side pre-encryption check holds blocked threat draft.
+            Espresso.onView(ViewMatchers.withId(R.id.messageInput))
+                    .perform(ViewActions.replaceText("tujhe maar dunga"), ViewActions.closeSoftKeyboard());
+            Espresso.onView(ViewMatchers.withId(R.id.btnSendMessage))
+                    .perform(ViewActions.click());
+            Espresso.onView(ViewMatchers.withText(R.string.shield_send_blocked_title))
+                    .check(ViewAssertions.matches(ViewMatchers.isDisplayed()));
+            Espresso.onView(ViewMatchers.withText(R.string.shield_action_edit))
+                    .perform(ViewActions.click());
+
+            // Draft remains in composer and was not sent.
+            Espresso.onView(ViewMatchers.withId(R.id.messageInput))
+                    .check(ViewAssertions.matches(ViewMatchers.withText("tujhe maar dunga")));
+        } finally {
+            app.getContainer().getSettingsStore().setShieldEnabled(false);
         }
     }
 }
