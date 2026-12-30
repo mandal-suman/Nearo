@@ -4,26 +4,39 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-val releaseKeystoreProps = Properties().apply {
-    val propsFile = rootProject.file("keystore.properties")
+fun loadKeystoreProps(fileName: String): Properties = Properties().apply {
+    val propsFile = rootProject.file(fileName)
     if (propsFile.isFile) {
         propsFile.inputStream().use { load(it) }
     }
 }
 
-fun releaseSigningValue(propKey: String, envKey: String): String? =
-    releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+fun signingValue(props: Properties, propKey: String, envKey: String): String? =
+    props.getProperty(propKey)?.takeIf { it.isNotBlank() }
         ?: providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
 
-val releaseStorePath = releaseSigningValue("storeFile", "NEARO_KEYSTORE_PATH")
-val releaseStorePassword = releaseSigningValue("storePassword", "NEARO_KEYSTORE_PASSWORD")
-val releaseKeyAlias = releaseSigningValue("keyAlias", "NEARO_KEY_ALIAS")
-val releaseKeyPassword = releaseSigningValue("keyPassword", "NEARO_KEY_PASSWORD")
-val releaseStoreFile = releaseStorePath?.let { rootProject.file(it) }?.takeIf { it.isFile }
-val hasReleaseSigning = releaseStoreFile != null
-        && releaseStorePassword != null
-        && releaseKeyAlias != null
-        && releaseKeyPassword != null
+// Independent release signing configurations per edition (ADR-0011 / Owner Decision 2026-12-30).
+val bleOnlyProps = loadKeystoreProps("keystore.properties")
+val bleOnlyStorePath = signingValue(bleOnlyProps, "storeFile", "NEARO_KEYSTORE_PATH")
+val bleOnlyStorePassword = signingValue(bleOnlyProps, "storePassword", "NEARO_KEYSTORE_PASSWORD")
+val bleOnlyKeyAlias = signingValue(bleOnlyProps, "keyAlias", "NEARO_KEY_ALIAS")
+val bleOnlyKeyPassword = signingValue(bleOnlyProps, "keyPassword", "NEARO_KEY_PASSWORD")
+val bleOnlyStoreFile = bleOnlyStorePath?.let { rootProject.file(it) }?.takeIf { it.isFile }
+val hasBleOnlySigning = bleOnlyStoreFile != null
+        && bleOnlyStorePassword != null
+        && bleOnlyKeyAlias != null
+        && bleOnlyKeyPassword != null
+
+val connectedProps = loadKeystoreProps("keystore.connected.properties")
+val connectedStorePath = signingValue(connectedProps, "storeFile", "NEARO_CONNECTED_KEYSTORE_PATH")
+val connectedStorePassword = signingValue(connectedProps, "storePassword", "NEARO_CONNECTED_KEYSTORE_PASSWORD")
+val connectedKeyAlias = signingValue(connectedProps, "keyAlias", "NEARO_CONNECTED_KEY_ALIAS")
+val connectedKeyPassword = signingValue(connectedProps, "keyPassword", "NEARO_CONNECTED_KEY_PASSWORD")
+val connectedStoreFile = connectedStorePath?.let { rootProject.file(it) }?.takeIf { it.isFile }
+val hasConnectedSigning = connectedStoreFile != null
+        && connectedStorePassword != null
+        && connectedKeyAlias != null
+        && connectedKeyPassword != null
 
 android {
     namespace = "com.nearo.app"
@@ -49,21 +62,44 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                storeFile = releaseStoreFile
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+        if (hasBleOnlySigning) {
+            create("bleOnlyRelease") {
+                storeFile = bleOnlyStoreFile
+                storePassword = bleOnlyStorePassword
+                keyAlias = bleOnlyKeyAlias
+                keyPassword = bleOnlyKeyPassword
+            }
+        }
+        if (hasConnectedSigning) {
+            create("connectedRelease") {
+                storeFile = connectedStoreFile
+                storePassword = connectedStorePassword
+                keyAlias = connectedKeyAlias
+                keyPassword = connectedKeyPassword
+            }
+        }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("bleOnly") {
+            dimension = "edition"
+            applicationId = "com.nearo.app"
+            if (hasBleOnlySigning) {
+                signingConfig = signingConfigs.getByName("bleOnlyRelease")
+            }
+        }
+        create("connected") {
+            dimension = "edition"
+            applicationId = "com.nearo.app.connect"
+            if (hasConnectedSigning) {
+                signingConfig = signingConfigs.getByName("connectedRelease")
             }
         }
     }
 
     buildTypes {
         release {
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
             optimization {
                 enable = true
             }
