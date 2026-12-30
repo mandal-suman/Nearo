@@ -82,3 +82,12 @@ jobs:
             exit 1
           fi
           echo "PASS: package and UI import boundaries clean."
+
+      - name: Audit bleOnly release runtime classpath for network SDK leakage
+        run: |
+          DEPS="$(./gradlew -q :app:dependencies --configuration bleOnlyReleaseRuntimeClasspath)"
+          if echo "$DEPS" | grep -iE "(okhttp|retrofit|webrtc|ktor|netty|grpc|volley|httpclient|dnsjava|jmdns)"; then
+            echo "FAIL: unexpected network SDK detected in bleOnlyReleaseRuntimeClasspath!" >&2
+            exit 1
+          fi
+          echo "PASS: bleOnlyReleaseRuntimeClasspath free of known network SDKs."
