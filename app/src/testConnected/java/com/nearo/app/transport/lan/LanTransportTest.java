@@ -264,4 +264,120 @@ public class LanTransportTest {
             server.closeAll();
         }
     }
+
+    @Test
+    public void enforcesMaxConcurrentLinksAndSupportsReconnect() throws Exception {
+        InetAddress loopback = InetAddress.getLoopbackAddress();
+        LanTransport server = new LanTransport(FIXED_CLOCK);
+        CountDownLatch threeAccepted = new CountDownLatch(LanTransport.MAX_CONCURRENT_LINKS);
+        server.setListener(new Transport.Listener() {
+            @Override
+            public void onSighting(@NonNull PeerSighting sighting) {
+            }
+
+            @Override
+            public void onLinkEvent(@NonNull LinkEvent event) {
+                if (event.getType() == LinkEvent.Type.CONNECTED) {
+                    threeAccepted.countDown();
+                }
+            }
+
+            @Override
+            public void onFrame(@NonNull LinkId link, @NonNull byte[] frame) {
+            }
+
+            @Override
+            public void onStateChanged(@NonNull TransportState state) {
+            }
+        });
+
+        Socket s1 = null, s2 = null, s3 = null, s4 = null;
+        try {
+            int port = server.startServer(loopback, 0).requireValue();
+            s1 = new Socket(loopback, port);
+            s2 = new Socket(loopback, port);
+            s3 = new Socket(loopback, port);
+            assertTrue(threeAccepted.await(5, TimeUnit.SECONDS));
+            assertEquals(LanTransport.MAX_CONCURRENT_LINKS, server.getActiveLinkCount());
+
+            // Fourth inbound socket is closed immediately because MAX_CONCURRENT_LINKS is reached.
+            s4 = new Socket(loopback, port);
+            s4.setSoTimeout(2_000);
+            assertEquals(-1, s4.getInputStream().read());
+            assertEquals(LanTransport.MAX_CONCURRENT_LINKS, server.getActiveLinkCount());
+
+            // Closing one slot allows a clean reconnect.
+            s1.close();
+            long deadline = System.currentTimeMillis() + 3_000L;
+            while (server.getActiveLinkCount() >= LanTransport.MAX_CONCURRENT_LINKS
+                    && System.currentTimeMillis() < deadline) {
+                Thread.sleep(20);
+            }
+            assertTrue(server.getActiveLinkCount() < LanTransport.MAX_CONCURRENT_LINKS);
+
+            try (Socket reconnected = new Socket(loopback, port)) {
+                byte[] frame = new byte[]{0x01, 0x01, 0x00, 0x01, 0x7F};
+                LanFrameCodec.writeFrame(reconnected.getOutputStream(), frame);
+            }
+        } finally {
+            for (Socket s : new Socket[]{s1, s2, s3, s4}) {
+                if (s != null) {
+                    try {
+                        s.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+            server.closeAll();
+        }
+    }
+
+    @Test
+    public void preservesOrderedDeliveryForMultipleBackToBackFrames() throws Exception {
+        InetAddress loopback = InetAddress.getLoopbackAddress();
+        LanTransport server = new LanTransport(FIXED_CLOCK);
+        int count = 20;
+        CountDownLatch allReceived = new CountDownLatch(count);
+        int[] received = new int[count];
+        java.util.concurrent.atomic.AtomicInteger idx = new java.util.concurrent.atomic.AtomicInteger(0);
+
+        server.setListener(new Transport.Listener() {
+            @Override
+            public void onSighting(@NonNull PeerSighting sighting) {
+            }
+
+            @Override
+            public void onLinkEvent(@NonNull LinkEvent event) {
+            }
+
+            @Override
+            public void onFrame(@NonNull LinkId link, @NonNull byte[] frame) {
+                int pos = idx.getAndIncrement();
+                if (pos < count && frame.length == 4) {
+                    received[pos] = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN).getInt();
+                }
+                allReceived.countDown();
+            }
+
+            @Override
+            public void onStateChanged(@NonNull TransportState state) {
+            }
+        });
+
+        try {
+            int port = server.startServer(loopback, 0).requireValue();
+            try (Socket sender = new Socket(loopback, port)) {
+                for (int i = 0; i < count; i++) {
+                    byte[] body = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(i).array();
+                    LanFrameCodec.writeFrame(sender.getOutputStream(), body);
+                }
+                assertTrue(allReceived.await(5, TimeUnit.SECONDS));
+                for (int i = 0; i < count; i++) {
+                    assertEquals(i, received[i]);
+                }
+            }
+        } finally {
+            server.closeAll();
+        }
+    }
 }
