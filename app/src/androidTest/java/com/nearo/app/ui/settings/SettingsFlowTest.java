@@ -138,6 +138,17 @@ public class SettingsFlowTest {
             Espresso.onView(ViewMatchers.withId(R.id.rowShieldProfanity))
                     .check(ViewAssertions.matches(
                             ViewMatchers.withEffectiveVisibility(ViewMatchers.Visibility.GONE)));
+
+            // Device key protection evaluates off main thread and opens advisory details dialog.
+            android.os.SystemClock.sleep(300);
+            Espresso.onView(ViewMatchers.withId(R.id.settingsKeySecurityValue))
+                    .perform(ViewActions.scrollTo())
+                    .check(ViewAssertions.matches(org.hamcrest.Matchers.not(
+                            ViewMatchers.withText(R.string.settings_device_security_checking))));
+            Espresso.onView(ViewMatchers.withId(R.id.rowDeviceSecurity))
+                    .perform(ViewActions.scrollTo(), ViewActions.click());
+            Espresso.onView(ViewMatchers.withText(R.string.action_close))
+                    .perform(ViewActions.click());
         }
     }
 }
