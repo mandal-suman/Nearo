@@ -289,4 +289,28 @@
     <string name="shield_action_send_anyway">Send anyway</string>
     <string name="shield_incoming_hidden">Hidden by local shield (%1$s). Tap to reveal.</string>
     <string name="shield_incoming_warning">Local shield note: flagged for %1$s</string>
+
+    <!-- Campus Mode & Temporary Proximity Rooms (ADR-0007, local BLE-only foundation) -->
+    <string name="campus_mode_title">Campus Mode</string>
+    <string name="campus_mode_subtitle_off">Off · Anonymous rotating IDs only</string>
+    <string name="campus_mode_subtitle_on">Active · Ends in %1$s</string>
+    <string name="campus_mode_dialog_start_title">Start Campus Mode</string>
+    <string name="campus_mode_duration_30">30 minutes</string>
+    <string name="campus_mode_duration_60">60 minutes</string>
+    <string name="campus_mode_duration_120">120 minutes</string>
+    <string name="campus_mode_dialog_active_title">Campus Mode active</string>
+    <string name="campus_mode_dialog_active_body">Ends in %1$s. Turning off Campus Mode restores your saved discovery timeout (%2$d minutes). Rotating ephemeral IDs remain anonymous, and proximity labels (Near, Medium, Far) are coarse RSSI estimates only.</string>
+    <string name="campus_mode_action_stop">Turn off</string>
+    <string name="rooms_button_label">Rooms (%1$d)</string>
+    <string name="rooms_dialog_title">Temporary local rooms</string>
+    <string name="rooms_dialog_empty">No active local rooms yet. Rooms are ephemeral, anonymous, and stored in memory only.</string>
+    <string name="rooms_dialog_item">%1$s · %2$d/%3$d · %4$s left</string>
+    <string name="rooms_action_create">Create room</string>
+    <string name="rooms_action_close">Close room</string>
+    <string name="rooms_confirm_close_body">Closing this temporary room clears all in-memory members and pending requests immediately.</string>
+    <string name="rooms_create_title">Create temporary room</string>
+    <string name="rooms_create_hint">Room name (up to 32 chars)</string>
+    <string name="rooms_create_body">Rooms expire automatically in 60 minutes, stay in memory only, and require your approval before anyone joins. No permanent identity is broadcast.</string>
+    <string name="rooms_create_failed_empty">Enter a room name to continue.</string>
+    <string name="rooms_create_failed_limit">Maximum active local rooms reached (4).</string>
 </resources>

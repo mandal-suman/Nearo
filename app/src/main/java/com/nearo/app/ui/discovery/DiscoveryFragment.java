@@ -19,14 +19,20 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.nearo.app.AppContainer;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
 import com.nearo.app.databinding.FragmentDiscoveryBinding;
 import com.nearo.app.domain.discovery.DiscoverySessionState;
+import com.nearo.app.domain.rooms.CampusModeProfile;
+import com.nearo.app.domain.rooms.ProximityRoom;
+import com.nearo.app.domain.rooms.RoomManager;
 import com.nearo.app.service.NearoForegroundService;
 import com.nearo.app.transport.ble.BleCapabilityChecker;
 import com.nearo.app.ui.connections.PersonPreviewFragment;
+import com.nearo.app.util.ErrorCode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +83,10 @@ public class DiscoveryFragment extends Fragment {
                 requireActivity(),
                 new DiscoveryViewModel.Factory(
                         container.getDiscoveryManager(),
-                        container.getSettingsStore()))
+                        container.getSettingsStore(),
+                        container.getRoomManager(),
+                        container.getExecutors(),
+                        container.getClock()))
                 .get(DiscoveryViewModel.class);
 
         peerAdapter = new NearbyPeerAdapter(peer -> {
@@ -103,8 +112,12 @@ public class DiscoveryFragment extends Fragment {
             viewModel.pauseSession();
             NearoForegroundService.stopDiscovery(requireContext());
         });
+        binding.campusModeToggleArea.setOnClickListener(v -> showCampusModeDialog());
+        binding.btnLocalRooms.setOnClickListener(v -> showLocalRoomsDialog());
 
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
+        viewModel.getCampusMode().observe(getViewLifecycleOwner(), this::renderCampusMode);
+        viewModel.getActiveRooms().observe(getViewLifecycleOwner(), this::renderLocalRoomsCount);
         refreshEnvironment();
     }
 
@@ -112,6 +125,9 @@ public class DiscoveryFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refreshEnvironment();
+        if (viewModel != null) {
+            viewModel.refreshRoomsAndCampusMode();
+        }
     }
 
     private void refreshEnvironment() {
@@ -346,6 +362,131 @@ public class DiscoveryFragment extends Fragment {
         long minutes = totalSeconds / 60L;
         long seconds = totalSeconds % 60L;
         return String.format(Locale.US, "%d:%02d", minutes, seconds);
+    }
+
+    private void renderCampusMode(@Nullable CampusModeProfile profile) {
+        if (binding == null) {
+            return;
+        }
+        long now = viewModel.monotonicNowMs();
+        if (profile != null && profile.isActiveAt(now)) {
+            binding.campusModeSubtitle.setText(getString(
+                    R.string.campus_mode_subtitle_on,
+                    formatDuration(profile.remainingMs(now))));
+        } else {
+            binding.campusModeSubtitle.setText(R.string.campus_mode_subtitle_off);
+        }
+    }
+
+    private void renderLocalRoomsCount(@Nullable List<ProximityRoom> rooms) {
+        if (binding == null) {
+            return;
+        }
+        int count = rooms != null ? rooms.size() : 0;
+        binding.btnLocalRooms.setText(getString(R.string.rooms_button_label, count));
+    }
+
+    private void showCampusModeDialog() {
+        CampusModeProfile current = viewModel.getCampusMode().getValue();
+        long now = viewModel.monotonicNowMs();
+        if (current != null && current.isActiveAt(now)) {
+            String remaining = formatDuration(current.remainingMs(now));
+            int savedMin = viewModel.getSavedSessionTimeoutMinutes();
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.campus_mode_dialog_active_title)
+                    .setMessage(getString(R.string.campus_mode_dialog_active_body, remaining, savedMin))
+                    .setPositiveButton(R.string.campus_mode_action_stop, (d, w) ->
+                            viewModel.stopCampusMode())
+                    .setNegativeButton(R.string.action_close, null)
+                    .show();
+            return;
+        }
+        int[] durations = {30, 60, 120};
+        String[] labels = {
+                getString(R.string.campus_mode_duration_30),
+                getString(R.string.campus_mode_duration_60),
+                getString(R.string.campus_mode_duration_120)
+        };
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.campus_mode_dialog_start_title)
+                .setItems(labels, (d, which) -> viewModel.startCampusMode(durations[which]))
+                .setNegativeButton(R.string.action_cancel_request, null)
+                .show();
+    }
+
+    private void showLocalRoomsDialog() {
+        List<ProximityRoom> rooms = viewModel.getActiveRooms().getValue();
+        long now = viewModel.monotonicNowMs();
+        if (rooms == null || rooms.isEmpty()) {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.rooms_dialog_title)
+                    .setMessage(R.string.rooms_dialog_empty)
+                    .setPositiveButton(R.string.rooms_action_create, (d, w) -> showCreateRoomDialog())
+                    .setNegativeButton(R.string.action_close, null)
+                    .show();
+            return;
+        }
+        String[] items = new String[rooms.size()];
+        for (int i = 0; i < rooms.size(); i++) {
+            ProximityRoom r = rooms.get(i);
+            items[i] = getString(
+                    R.string.rooms_dialog_item,
+                    r.getTitle(),
+                    r.getMembers().size(),
+                    RoomManager.MAX_MEMBERS_PER_ROOM,
+                    formatDuration(r.remainingMs(now)));
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.rooms_dialog_title)
+                .setItems(items, (d, which) -> confirmCloseRoom(rooms.get(which)))
+                .setPositiveButton(R.string.rooms_action_create, (d, w) -> showCreateRoomDialog())
+                .setNegativeButton(R.string.action_close, null)
+                .show();
+    }
+
+    private void confirmCloseRoom(@NonNull ProximityRoom room) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(room.getTitle())
+                .setMessage(R.string.rooms_confirm_close_body)
+                .setPositiveButton(R.string.rooms_action_close, (d, w) ->
+                        viewModel.closeRoom(room.getRoomIdHex(), room.getCreatorEphemeralIdHex()))
+                .setNegativeButton(R.string.action_cancel_request, null)
+                .show();
+    }
+
+    private void showCreateRoomDialog() {
+        TextInputEditText input = new TextInputEditText(requireContext());
+        input.setHint(R.string.rooms_create_hint);
+        input.setSingleLine(true);
+        int pad = getResources().getDimensionPixelSize(R.dimen.space_4);
+        input.setPadding(pad, pad, pad, pad);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.rooms_create_title)
+                .setMessage(R.string.rooms_create_body)
+                .setView(input)
+                .setPositiveButton(R.string.rooms_action_create, (d, w) -> {
+                    CharSequence raw = input.getText();
+                    String title = raw != null ? raw.toString() : "";
+                    viewModel.createTemporaryRoom(title, outcome -> {
+                        if (!isAdded()) {
+                            return;
+                        }
+                        requireActivity().runOnUiThread(() -> {
+                            if (outcome.isFailure() && isAdded()) {
+                                int msgRes = outcome.getError() == ErrorCode.RATE_LIMITED
+                                        ? R.string.rooms_create_failed_limit
+                                        : R.string.rooms_create_failed_empty;
+                                new MaterialAlertDialogBuilder(requireContext())
+                                        .setMessage(msgRes)
+                                        .setPositiveButton(R.string.action_close, null)
+                                        .show();
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(R.string.action_cancel_request, null)
+                .show();
     }
 
     @Override

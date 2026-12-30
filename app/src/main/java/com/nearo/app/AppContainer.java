@@ -18,6 +18,7 @@ import com.nearo.app.domain.discovery.DiscoverySessionManager;
 import com.nearo.app.domain.discovery.EphemeralIdGenerator;
 import com.nearo.app.domain.discovery.SightingAggregator;
 import com.nearo.app.domain.model.LocalProfile;
+import com.nearo.app.domain.rooms.RoomManager;
 import com.nearo.app.domain.repo.ChatRepository;
 import com.nearo.app.domain.repo.ContactRepository;
 import com.nearo.app.domain.repo.ProfileRepository;
@@ -60,6 +61,7 @@ public final class AppContainer {
     @NonNull private final RoomChatRepository chatRepository;
     @NonNull private final BleTransport bleTransport;
     @NonNull private final DiscoverySessionManager discoveryManager;
+    @NonNull private final RoomManager roomManager;
     @NonNull private final ConnectionSessionManager sessionManager;
     @NonNull private final ChatManager chatManager;
     @NonNull private final OutboxManager outboxManager;
@@ -87,14 +89,16 @@ public final class AppContainer {
 
         this.bleTransport = new BleTransport(application, executors.ble(), clock);
         long timeoutMs = settingsStore.getSessionTimeoutMinutes() * 60_000L;
+        EphemeralIdGenerator ephemeralIdGenerator = new EphemeralIdGenerator.Secure();
         this.discoveryManager = new DiscoverySessionManager(
                 bleTransport,
                 executors.msg(),
                 clock,
-                new EphemeralIdGenerator.Secure(),
+                ephemeralIdGenerator,
                 new SightingAggregator(clock),
                 timeoutMs,
                 ProtocolConstants.EPHEMERAL_ID_ROTATION_MS);
+        this.roomManager = new RoomManager(clock, ephemeralIdGenerator);
 
         this.sessionManager = new ConnectionSessionManager(
                 bleTransport,
@@ -213,6 +217,11 @@ public final class AppContainer {
     }
 
     @NonNull
+    public RoomManager getRoomManager() {
+        return roomManager;
+    }
+
+    @NonNull
     public ConnectionSessionManager getSessionManager() {
         return sessionManager;
     }
@@ -233,6 +242,7 @@ public final class AppContainer {
      */
     public void resetAllLocalData() {
         discoveryManager.stopSession();
+        executors.msg().execute(roomManager::clearAll);
         sessionManager.closeAllLinks();
         bleTransport.closeAllGatt();
         outboxManager.clear();
