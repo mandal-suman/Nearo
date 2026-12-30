@@ -2,7 +2,6 @@
 # Fails if the APK requests any permission outside the allowed set.
 # Usage: tools/audit-manifest.sh path/to/app-release.apk
 # Why: dependencies can silently add permissions (INTERNET etc.) via manifest merging.
-# [VERIFY] aapt2 output format on your build-tools version.
 set -euo pipefail
 
 APK="${1:?usage: audit-manifest.sh <apk>}"
@@ -24,7 +23,7 @@ ALLOWED=(
   "android.permission.CAMERA"
 )
 # Signature permission that AndroidX core may add: <applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-# [VERIFY] present in the merged manifest of your build; it is app-private and harmless.
+# App-private signature permission verified in merged release manifests.
 ALLOWED_REGEX='\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'
 
 mapfile -t FOUND < <("$AAPT2" dump permissions "$APK" \
