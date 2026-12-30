@@ -77,4 +77,8 @@ jobs:
             echo "FAIL: Android UI import found in domain/, messaging/, or shield/" >&2
             exit 1
           fi
+          if grep -rnE "import (java\.net\.(Socket|ServerSocket)|android\.net\.nsd)" app/src/main/java; then
+            echo "FAIL: network socket/NSD import leaked into shared main source set (bleOnly)!" >&2
+            exit 1
+          fi
           echo "PASS: package and UI import boundaries clean."

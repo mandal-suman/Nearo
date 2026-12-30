@@ -33,9 +33,9 @@ case "$PROFILE" in
     ;;
   connected)
     EXPECTED_PKG="com.nearo.app.connect"
-    # Until Stage A LAN code lands, connected keeps the exact same zero-network baseline allowlist.
-    # Stage A amendment (ADR-0011) will explicitly add INTERNET, ACCESS_WIFI_STATE, and conditional
-    # CHANGE_WIFI_MULTICAST_STATE / ACCESS_LOCAL_NETWORK in the commit that adds LAN code.
+    # Stage A LAN allowlist (ADR-0011 / Owner Decision 2026-12-30):
+    # - INTERNET + ACCESS_WIFI_STATE only (zero location, zero NEARBY_WIFI_DEVICES).
+    # - CHANGE_WIFI_MULTICAST_STATE and ACCESS_LOCAL_NETWORK remain excluded unless required.
     ALLOWED=(
       "android.permission.BLUETOOTH_SCAN"
       "android.permission.BLUETOOTH_ADVERTISE"
@@ -44,6 +44,8 @@ case "$PROFILE" in
       "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"
       "android.permission.POST_NOTIFICATIONS"
       "android.permission.CAMERA"
+      "android.permission.INTERNET"
+      "android.permission.ACCESS_WIFI_STATE"
     )
     ;;
   *)
