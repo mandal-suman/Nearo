@@ -147,5 +147,5 @@ Assuming empty handshake payloads (`0 B`), 16-byte Poly1305 AEAD tags, and Nearo
 **Recommendation:** **Defer implementation; revise into a dedicated implementation ADR** after:
 1. `v1.0.0` BLE baseline ships and multi-OEM BLE MTU reliability data is collected;
 2. NIST's FIPS 203 2025-11-17 errata revision is reviewed;
-3. A single maintained, Apache-2.0-compatible provider is selected (and, if JNI/Rust, the build-toolchain ADR from `ADR-0002` is approved); and
+3. **Owner decision (`2026-12-30`):** Bouncy Castle `1.87` pure-Java is selected as the **research/benchmark candidate only** (not production-approved), and **no automatic classical fallback** is permitted for pinned hybrid contacts (unpinned classical peers require explicit per-contact user override with warning); and
 4. An independent cryptographic reviewer signs off on the exact `XXhfs` / X-Wing transcript & test vectors.
