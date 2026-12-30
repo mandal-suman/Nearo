@@ -35,22 +35,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run JVM unit tests and compile instrumented tests
-        run: ./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac
+      - name: Run JVM unit tests and compile instrumented tests (both editions)
+        run: >
+          ./gradlew
+          testBleOnlyDebugUnitTest
+          testConnectedDebugUnitTest
+          compileBleOnlyDebugAndroidTestJavaWithJavac
+          compileConnectedDebugAndroidTestJavaWithJavac
 
-      - name: Run Android Lint
-        run: ./gradlew lint
+      - name: Run Android Lint (both editions)
+        run: ./gradlew lintBleOnlyDebug lintConnectedDebug
 
-      - name: Build release APK & Play Store AAB (R8)
-        run: ./gradlew assembleRelease bundleRelease
+      - name: Build release APKs & Play Store AABs (R8, both editions)
+        run: >
+          ./gradlew
+          assembleBleOnlyRelease
+          bundleBleOnlyRelease
+          assembleConnectedRelease
+          bundleConnectedRelease
 
-      - name: Audit merged release manifest permissions
+      - name: Audit merged release manifest permissions (both editions)
         run: |
-          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
-            APK="app/build/outputs/apk/release/app-release.apk"
-          fi
-          ./tools/audit-manifest.sh "$APK"
+          for FLAVOR in bleOnly connected; do
+            APK="app/build/outputs/apk/${FLAVOR}/release/app-${FLAVOR}-release-unsigned.apk"
+            if [ -f "app/build/outputs/apk/${FLAVOR}/release/app-${FLAVOR}-release.apk" ]; then
+              APK="app/build/outputs/apk/${FLAVOR}/release/app-${FLAVOR}-release.apk"
+            fi
+            ./tools/audit-manifest.sh --profile "$FLAVOR" "$APK"
+          done
 
       - name: Audit logging hygiene
         run: ./tools/check-logging.sh
@@ -61,8 +73,8 @@ jobs:
             echo "FAIL: android.bluetooth.* import found outside transport/ble/" >&2
             exit 1
           fi
-          if grep -rnE "import (android\.view|android\.widget|androidx\.fragment|android\.app\.(Activity|Fragment|Service))" app/src/main/java/com/nearo/app/domain app/src/main/java/com/nearo/app/messaging; then
-            echo "FAIL: Android UI import found in domain/ or messaging/" >&2
+          if grep -rnE "import (android\.view|android\.widget|androidx\.fragment|android\.app\.(Activity|Fragment|Service))" app/src/main/java/com/nearo/app/domain app/src/main/java/com/nearo/app/messaging app/src/main/java/com/nearo/app/shield; then
+            echo "FAIL: Android UI import found in domain/, messaging/, or shield/" >&2
             exit 1
           fi
           echo "PASS: package and UI import boundaries clean."

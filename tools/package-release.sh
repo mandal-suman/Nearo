@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and audits Nearo release artifacts (APK for sideload, AAB for Play Store).
+# Builds and audits both Nearo edition artifacts (bleOnly & connected APKs and AABs).
 # Usage: tools/package-release.sh
 set -euo pipefail
 
@@ -22,41 +22,58 @@ if [ -z "${AAPT2}" ] || [ ! -x "${AAPT2}" ]; then
   exit 2
 fi
 
-./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac lint assembleRelease bundleRelease
+./gradlew \
+  testBleOnlyDebugUnitTest \
+  testConnectedDebugUnitTest \
+  compileBleOnlyDebugAndroidTestJavaWithJavac \
+  compileConnectedDebugAndroidTestJavaWithJavac \
+  lintBleOnlyDebug \
+  lintConnectedDebug \
+  assembleBleOnlyRelease \
+  bundleBleOnlyRelease \
+  assembleConnectedRelease \
+  bundleConnectedRelease
 
-SIGNED_APK="app/build/outputs/apk/release/app-release.apk"
-UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-RELEASE_AAB="app/build/outputs/bundle/release/app-release.aab"
+audit_edition() {
+  local flavor="$1"
+  local bundle_dir="$2"
+  local signed_apk="app/build/outputs/apk/${flavor}/release/app-${flavor}-release.apk"
+  local unsigned_apk="app/build/outputs/apk/${flavor}/release/app-${flavor}-release-unsigned.apk"
+  local release_aab="app/build/outputs/bundle/${bundle_dir}/app-${flavor}-release.aab"
 
-if [ -f "$SIGNED_APK" ]; then
-  APK="$SIGNED_APK"
-  SIGN_STATUS="signed"
-elif [ -f "$UNSIGNED_APK" ]; then
-  APK="$UNSIGNED_APK"
-  SIGN_STATUS="unsigned (create keystore.properties to sign for Phase 8 / v1.0.0)"
-else
-  echo "FAIL: no release APK produced under app/build/outputs/apk/release/." >&2
-  exit 1
-fi
+  local apk sign_status
+  if [ -f "$signed_apk" ]; then
+    apk="$signed_apk"
+    sign_status="signed"
+  elif [ -f "$unsigned_apk" ]; then
+    apk="$unsigned_apk"
+    sign_status="unsigned"
+  else
+    echo "FAIL [$flavor]: no release APK produced." >&2
+    exit 1
+  fi
 
-if [ ! -f "$RELEASE_AAB" ]; then
-  echo "FAIL: Play Store bundle missing at $RELEASE_AAB." >&2
-  exit 1
-fi
+  if [ ! -f "$release_aab" ]; then
+    echo "FAIL [$flavor]: Play Store bundle missing at $release_aab." >&2
+    exit 1
+  fi
 
-./tools/audit-manifest.sh "$APK"
+  ./tools/audit-manifest.sh --profile "$flavor" "$apk"
+
+  if "$AAPT2" dump badging "$apk" | grep -q "application-debuggable"; then
+    echo "FAIL [$flavor]: release APK must not be debuggable." >&2
+    exit 1
+  fi
+
+  if "$AAPT2" dump xmltree "$apk" --file AndroidManifest.xml | grep -q "allowBackup.*=true"; then
+    echo "FAIL [$flavor]: release APK must keep allowBackup=false." >&2
+    exit 1
+  fi
+
+  echo "PASS [$flavor]: $apk ($sign_status) & $release_aab"
+}
+
+audit_edition "bleOnly" "bleOnlyRelease"
+audit_edition "connected" "connectedRelease"
 ./tools/check-logging.sh
-
-if "$AAPT2" dump badging "$APK" | grep -q "application-debuggable"; then
-  echo "FAIL: release APK must not be debuggable." >&2
-  exit 1
-fi
-
-if "$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml | grep -q "allowBackup.*=true"; then
-  echo "FAIL: release APK must keep allowBackup=false." >&2
-  exit 1
-fi
-
-echo "PASS: Release packaging checks succeeded ($SIGN_STATUS)."
-echo "  APK: $APK"
-echo "  AAB: $RELEASE_AAB"
+echo "PASS: Release packaging checks succeeded for both editions."
