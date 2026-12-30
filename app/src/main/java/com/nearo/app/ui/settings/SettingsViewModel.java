@@ -34,6 +34,8 @@ public final class SettingsViewModel extends ViewModel {
     private final MutableLiveData<Boolean> discoverable = new MutableLiveData<>();
     private final MutableLiveData<Integer> sessionTimeoutMinutes = new MutableLiveData<>();
     private final MutableLiveData<Integer> themeMode = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> shieldEnabled = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> shieldProfanityWarn = new MutableLiveData<>();
     private final MutableLiveData<DeviceSecurityPosture> devicePosture = new MutableLiveData<>();
     private final MutableLiveData<Boolean> wiping = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> wipeCompleted = new MutableLiveData<>(false);
@@ -58,6 +60,8 @@ public final class SettingsViewModel extends ViewModel {
         discoverable.setValue(settingsStore.isDiscoverable());
         sessionTimeoutMinutes.setValue(settingsStore.getSessionTimeoutMinutes());
         themeMode.setValue(settingsStore.getThemeMode());
+        shieldEnabled.setValue(settingsStore.isShieldEnabled());
+        shieldProfanityWarn.setValue(settingsStore.isShieldProfanityWarnEnabled());
         executors.db().execute(() -> devicePosture.postValue(postureLoader.get()));
     }
 
@@ -79,6 +83,16 @@ public final class SettingsViewModel extends ViewModel {
     @NonNull
     public LiveData<Integer> getThemeMode() {
         return themeMode;
+    }
+
+    @NonNull
+    public LiveData<Boolean> getShieldEnabled() {
+        return shieldEnabled;
+    }
+
+    @NonNull
+    public LiveData<Boolean> getShieldProfanityWarn() {
+        return shieldProfanityWarn;
     }
 
     @NonNull
@@ -115,6 +129,16 @@ public final class SettingsViewModel extends ViewModel {
     public void setThemeMode(int mode) {
         settingsStore.setThemeMode(mode);
         themeMode.setValue(settingsStore.getThemeMode());
+    }
+
+    public void setShieldEnabled(boolean enabled) {
+        settingsStore.setShieldEnabled(enabled);
+        shieldEnabled.setValue(enabled);
+    }
+
+    public void setShieldProfanityWarn(boolean enabled) {
+        settingsStore.setShieldProfanityWarnEnabled(enabled);
+        shieldProfanityWarn.setValue(enabled);
     }
 
     public void wipeAllLocalData() {

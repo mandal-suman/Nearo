@@ -20,10 +20,15 @@ import com.google.android.material.snackbar.Snackbar;
 import com.nearo.app.AppContainer;
 import com.nearo.app.NearoApp;
 import com.nearo.app.R;
+import com.nearo.app.data.prefs.LocalSettingsStore;
 import com.nearo.app.databinding.FragmentConversationBinding;
 import com.nearo.app.domain.model.Contact;
 import com.nearo.app.domain.model.Message;
 import com.nearo.app.domain.model.TrustState;
+import com.nearo.app.shield.NearoShieldEngine;
+import com.nearo.app.shield.ShieldAction;
+import com.nearo.app.shield.ShieldDecision;
+import com.nearo.app.shield.ShieldPolicy;
 import com.nearo.app.transport.LinkId;
 import com.nearo.app.ui.common.WindowSecurityHelper;
 import com.nearo.app.ui.connections.PersonPreviewFragment;
@@ -48,6 +53,7 @@ public class ConversationFragment extends Fragment {
     @Nullable private FragmentConversationBinding binding;
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
+    private LocalSettingsStore settingsStore;
 
     @Nullable private String peerPubHex;
     @Nullable private byte[] peerPubBytes;
@@ -79,6 +85,7 @@ public class ConversationFragment extends Fragment {
         }
 
         AppContainer container = ((NearoApp) requireActivity().getApplication()).getContainer();
+        this.settingsStore = container.getSettingsStore();
         viewModel = new ViewModelProvider(
                 requireActivity(),
                 new ChatViewModel.Factory(
@@ -108,6 +115,7 @@ public class ConversationFragment extends Fragment {
                 viewModel.retryMessage(peerPubBytes, msg.getId());
             }
         });
+        adapter.setShieldPolicy(settingsStore.getShieldPolicy());
         LinearLayoutManager lm = new LinearLayoutManager(requireContext());
         lm.setStackFromEnd(true);
         binding.messagesRecyclerView.setLayoutManager(lm);
@@ -121,6 +129,9 @@ public class ConversationFragment extends Fragment {
     public void onResume() {
         super.onResume();
         WindowSecurityHelper.enableSecureWindow(this);
+        if (adapter != null && settingsStore != null) {
+            adapter.setShieldPolicy(settingsStore.getShieldPolicy());
+        }
         if (peerPubHex != null) {
             viewModel.setActiveConversation(peerPubHex);
         }
@@ -263,6 +274,38 @@ public class ConversationFragment extends Fragment {
         String clean = Sanitizer.sanitizeMessage(raw != null ? raw.toString() : "");
         if (clean.isEmpty() || currentContact == null || currentContact.isBlocked()) {
             return;
+        }
+        ShieldPolicy policy = settingsStore != null
+                ? settingsStore.getShieldPolicy()
+                : ShieldPolicy.disabled();
+        if (policy.isEnabled()) {
+            ShieldDecision decision = NearoShieldEngine.evaluate(clean, policy);
+            if (decision.getAction() == ShieldAction.BLOCK) {
+                String category = getString(
+                        MessageAdapter.shieldCategoryLabelRes(decision.getCategory()));
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.shield_send_blocked_title)
+                        .setMessage(getString(R.string.shield_send_blocked_body, category))
+                        .setPositiveButton(R.string.shield_action_edit, null)
+                        .show();
+                return;
+            }
+            if (decision.getAction() == ShieldAction.WARN) {
+                String category = getString(
+                        MessageAdapter.shieldCategoryLabelRes(decision.getCategory()));
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.shield_send_warn_title)
+                        .setMessage(getString(R.string.shield_send_warn_body, category))
+                        .setPositiveButton(R.string.shield_action_send_anyway, (d, w) -> {
+                            if (binding != null && peerPubBytes != null) {
+                                binding.messageInput.setText("");
+                                viewModel.sendMessage(peerPubBytes, clean);
+                            }
+                        })
+                        .setNegativeButton(R.string.shield_action_edit, null)
+                        .show();
+                return;
+            }
         }
         binding.messageInput.setText("");
         viewModel.sendMessage(peerPubBytes, clean);

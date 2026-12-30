@@ -15,10 +15,17 @@ import com.nearo.app.databinding.ItemMessageOutBinding;
 import com.nearo.app.domain.model.Message;
 import com.nearo.app.domain.model.MessageDirection;
 import com.nearo.app.domain.model.MessageState;
+import com.nearo.app.shield.NearoShieldEngine;
+import com.nearo.app.shield.ShieldAction;
+import com.nearo.app.shield.ShieldCategory;
+import com.nearo.app.shield.ShieldDecision;
+import com.nearo.app.shield.ShieldPolicy;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Monochrome chronological message adapter supporting alignment-based sent/received bubbles and
@@ -54,10 +61,52 @@ public final class MessageAdapter extends ListAdapter<Message, RecyclerView.View
             };
 
     private final OnRetryClickListener retryListener;
+    private final Set<String> revealedMessageIds = new HashSet<>();
+    @NonNull private ShieldPolicy shieldPolicy = ShieldPolicy.disabled();
 
     public MessageAdapter(@NonNull OnRetryClickListener retryListener) {
         super(DIFF_CALLBACK);
         this.retryListener = Objects.requireNonNull(retryListener);
+    }
+
+    public void setShieldPolicy(@NonNull ShieldPolicy policy) {
+        Objects.requireNonNull(policy);
+        if (samePolicy(this.shieldPolicy, policy)) {
+            return;
+        }
+        this.shieldPolicy = policy;
+        if (!policy.isEnabled()) {
+            revealedMessageIds.clear();
+        }
+        notifyDataSetChanged();
+    }
+
+    private static boolean samePolicy(@NonNull ShieldPolicy a, @NonNull ShieldPolicy b) {
+        return a.isEnabled() == b.isEnabled()
+                && a.getThreatAction() == b.getThreatAction()
+                && a.getHateAction() == b.getHateAction()
+                && a.getHarassmentAction() == b.getHarassmentAction()
+                && a.getProfanityAction() == b.getProfanityAction();
+    }
+
+    static int shieldCategoryLabelRes(@NonNull ShieldCategory category) {
+        switch (category) {
+            case THREAT:
+                return R.string.shield_category_threat;
+            case HARASSMENT:
+                return R.string.shield_category_harassment;
+            case HATE_RELIGION:
+                return R.string.shield_category_hate_religion;
+            case HATE_CASTE:
+                return R.string.shield_category_hate_caste;
+            case HATE_NATIONALITY:
+                return R.string.shield_category_hate_nationality;
+            case PROFANITY:
+                return R.string.shield_category_profanity;
+            case NONE:
+            default:
+                return R.string.shield_category_generic;
+        }
     }
 
     @Override
@@ -83,7 +132,13 @@ public final class MessageAdapter extends ListAdapter<Message, RecyclerView.View
         if (holder instanceof OutViewHolder) {
             ((OutViewHolder) holder).bind(msg, retryListener);
         } else if (holder instanceof InViewHolder) {
-            ((InViewHolder) holder).bind(msg);
+            ((InViewHolder) holder).bind(msg, shieldPolicy, revealedMessageIds, id -> {
+                revealedMessageIds.add(id);
+                int pos = holder.getAdapterPosition();
+                if (pos != RecyclerView.NO_POSITION) {
+                    notifyItemChanged(pos);
+                }
+            });
         }
     }
 
@@ -92,6 +147,10 @@ public final class MessageAdapter extends ListAdapter<Message, RecyclerView.View
             return "";
         }
         return DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(epochMs));
+    }
+
+    interface OnRevealClickListener {
+        void onReveal(@NonNull String messageId);
     }
 
     static final class InViewHolder extends RecyclerView.ViewHolder {
@@ -103,9 +162,39 @@ public final class MessageAdapter extends ListAdapter<Message, RecyclerView.View
             this.binding = binding;
         }
 
-        void bind(@NonNull Message msg) {
+        void bind(
+                @NonNull Message msg,
+                @NonNull ShieldPolicy shieldPolicy,
+                @NonNull Set<String> revealedMessageIds,
+                @NonNull OnRevealClickListener revealListener) {
+            Context ctx = binding.getRoot().getContext();
+            String time = formatShortTime(msg.getReceivedAt());
+            ShieldDecision decision = shieldPolicy.isEnabled()
+                    ? NearoShieldEngine.evaluate(msg.getBody(), shieldPolicy)
+                    : null;
+
+            if (decision != null
+                    && decision.getAction() == ShieldAction.BLOCK
+                    && !revealedMessageIds.contains(msg.getId())) {
+                String category = ctx.getString(shieldCategoryLabelRes(decision.getCategory()));
+                binding.messageBody.setText(ctx.getString(R.string.shield_incoming_hidden, category));
+                binding.messageBody.setTextIsSelectable(false);
+                binding.messageBody.setOnClickListener(v -> revealListener.onReveal(msg.getId()));
+                binding.messageMeta.setText(time);
+                return;
+            }
+
+            binding.messageBody.setOnClickListener(null);
             binding.messageBody.setText(msg.getBody());
-            binding.messageMeta.setText(formatShortTime(msg.getReceivedAt()));
+            binding.messageBody.setTextIsSelectable(true);
+
+            if (decision != null && decision.getAction() == ShieldAction.WARN) {
+                String category = ctx.getString(shieldCategoryLabelRes(decision.getCategory()));
+                String note = ctx.getString(R.string.shield_incoming_warning, category);
+                binding.messageMeta.setText(time.isEmpty() ? note : (time + " · " + note));
+            } else {
+                binding.messageMeta.setText(time);
+            }
         }
     }
 

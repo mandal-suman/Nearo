@@ -50,6 +50,8 @@ public class SettingsFragment extends Fragment {
     private AppContainer appContainer;
     @Nullable private Uri pendingManifestUri;
     private boolean updatingSwitch = false;
+    private boolean updatingShieldSwitch = false;
+    private boolean updatingShieldProfanitySwitch = false;
 
     private final ActivityResultLauncher<String[]> apkPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -157,6 +159,17 @@ public class SettingsFragment extends Fragment {
         binding.rowBlockedKeys.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.action_settings_to_connections));
         binding.rowDeviceSecurity.setOnClickListener(v -> showDeviceSecurityDialog());
+        binding.rowShield.setOnClickListener(v -> showShieldInfoDialog());
+        binding.switchShieldEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!updatingShieldSwitch) {
+                settingsViewModel.setShieldEnabled(isChecked);
+            }
+        });
+        binding.switchShieldProfanity.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!updatingShieldProfanitySwitch) {
+                settingsViewModel.setShieldProfanityWarn(isChecked);
+            }
+        });
         binding.rowDeleteAllData.setOnClickListener(v -> showDeleteAllDataDialog());
         binding.rowTheme.setOnClickListener(v -> showThemeDialog());
         binding.rowVerifyUpdate.setOnClickListener(v -> startOfflineUpdateVerification());
@@ -230,6 +243,28 @@ public class SettingsFragment extends Fragment {
                 return;
             }
             binding.settingsThemeValue.setText(themeLabelFor(mode));
+        });
+
+        settingsViewModel.getShieldEnabled().observe(getViewLifecycleOwner(), enabled -> {
+            if (binding == null || enabled == null) {
+                return;
+            }
+            updatingShieldSwitch = true;
+            binding.switchShieldEnabled.setChecked(enabled);
+            updatingShieldSwitch = false;
+            binding.settingsShieldSummary.setText(enabled
+                    ? R.string.settings_shield_subtitle_on
+                    : R.string.settings_shield_subtitle_off);
+            binding.rowShieldProfanity.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        });
+
+        settingsViewModel.getShieldProfanityWarn().observe(getViewLifecycleOwner(), enabled -> {
+            if (binding == null || enabled == null) {
+                return;
+            }
+            updatingShieldProfanitySwitch = true;
+            binding.switchShieldProfanity.setChecked(enabled);
+            updatingShieldProfanitySwitch = false;
         });
 
         settingsViewModel.getDevicePosture().observe(getViewLifecycleOwner(), posture -> {
@@ -372,6 +407,14 @@ public class SettingsFragment extends Fragment {
             default:
                 return R.string.settings_risk_root_binary;
         }
+    }
+
+    private void showShieldInfoDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_shield_info_title)
+                .setMessage(R.string.settings_shield_info_body)
+                .setPositiveButton(R.string.action_close, null)
+                .show();
     }
 
     private void showDeleteAllDataDialog() {

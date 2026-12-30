@@ -1,6 +1,6 @@
 # ADR-0006: Nearo Shield Local Text Moderation Policy and Pipeline
 
-- **Status:** Accepted — standalone pure-Java engine foundation implemented on `dev` (not yet enabled by default in `ChatManager` until user-configurable Settings UI is added)
+- **Status:** Accepted — engine, opt-in Settings controls (off by default), and non-destructive composer/receiver screening implemented on `dev`
 - **Target milestone:** `v1.15.0` (Phase 16 — implemented early as a zero-permission, offline-only foundation)
 - **Requires new Android permissions?** No (zero `INTERNET`, zero telemetry)
 - **New dependencies?** None (uses standard JDK/Android `java.text.Normalizer` + Unicode script checks)

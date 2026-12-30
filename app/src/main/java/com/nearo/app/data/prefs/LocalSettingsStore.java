@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.nearo.app.domain.model.LocalProfile;
+import com.nearo.app.shield.ShieldPolicy;
 import com.nearo.app.util.Sanitizer;
 
 /**
@@ -23,6 +24,8 @@ public final class LocalSettingsStore {
     private static final String KEY_SESSION_TIMEOUT_MIN = "session_timeout_min";
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_HIGHEST_VERIFIED_UPDATE_CODE = "highest_verified_update_code";
+    private static final String KEY_SHIELD_ENABLED = "shield_enabled";
+    private static final String KEY_SHIELD_PROFANITY_WARN = "shield_profanity_warn";
 
     public static final int DEFAULT_SESSION_TIMEOUT_MIN = 10;
     public static final int THEME_SYSTEM = 0;
@@ -97,6 +100,32 @@ public final class LocalSettingsStore {
         if (versionCode > current) {
             prefs.edit().putLong(KEY_HIGHEST_VERIFIED_UPDATE_CODE, versionCode).apply();
         }
+    }
+
+    public boolean isShieldEnabled() {
+        return prefs.getBoolean(KEY_SHIELD_ENABLED, false);
+    }
+
+    public void setShieldEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_SHIELD_ENABLED, enabled).apply();
+    }
+
+    public boolean isShieldProfanityWarnEnabled() {
+        return prefs.getBoolean(KEY_SHIELD_PROFANITY_WARN, false);
+    }
+
+    public void setShieldProfanityWarnEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_SHIELD_PROFANITY_WARN, enabled).apply();
+    }
+
+    @NonNull
+    public ShieldPolicy getShieldPolicy() {
+        if (!isShieldEnabled()) {
+            return ShieldPolicy.disabled();
+        }
+        return isShieldProfanityWarnEnabled()
+                ? ShieldPolicy.strictWithProfanityWarn()
+                : ShieldPolicy.defaultEnabled();
     }
 
     public static int toNightMode(int themeMode) {

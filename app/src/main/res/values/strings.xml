@@ -263,4 +263,30 @@
     <string name="settings_verify_update_passed_body">Version %1$s passed signature, freshness, rollback, SHA-256 digest, and signing-certificate checks. Install only through Android\'s confirmation prompt.</string>
     <string name="settings_verify_update_failed_title">Update verification failed</string>
     <string name="settings_verify_update_failed_body">The selected files did not pass offline verification (%1$s). Do not install this file.</string>
+
+    <!-- Nearo Shield local text moderation (ADR-0006, opt-in) -->
+    <string name="settings_shield_title">Local message shield</string>
+    <string name="settings_shield_subtitle_off">Off by default. Checks messages on this device for threats, harassment, and targeted hate.</string>
+    <string name="settings_shield_subtitle_on">Active on this device only. No messages are uploaded or logged.</string>
+    <string name="settings_shield_profanity_title">Warn on general profanity</string>
+    <string name="settings_shield_profanity_subtitle">Separate from hate, threat, and harassment rules</string>
+    <string name="settings_shield_info_title">About local message shield</string>
+    <string name="settings_shield_info_body">Nearo Shield runs entirely on this device using local text rules with zero internet access and zero plaintext logging.\n\nNeutral mentions of religion, caste, or nationality are allowed. Because checks are local, they can produce false positives or miss obfuscated text, and modified clients can bypass sender-side checks. When enabled, Nearo also screens incoming messages locally before displaying them without modifying stored history.</string>
+
+    <string name="shield_category_threat">possible threat</string>
+    <string name="shield_category_harassment">possible harassment</string>
+    <string name="shield_category_hate_religion">targeted religious hate</string>
+    <string name="shield_category_hate_caste">targeted caste abuse</string>
+    <string name="shield_category_hate_nationality">targeted nationality hate</string>
+    <string name="shield_category_profanity">general profanity</string>
+    <string name="shield_category_generic">length limit</string>
+
+    <string name="shield_send_blocked_title">Message held by local shield</string>
+    <string name="shield_send_blocked_body">Your local message shield blocked sending because this draft matched %1$s. Edit your message or adjust Local message shield in Settings.</string>
+    <string name="shield_send_warn_title">Review message before sending</string>
+    <string name="shield_send_warn_body">Your local message shield flagged this draft for %1$s. You can edit it or send it anyway.</string>
+    <string name="shield_action_edit">Edit</string>
+    <string name="shield_action_send_anyway">Send anyway</string>
+    <string name="shield_incoming_hidden">Hidden by local shield (%1$s). Tap to reveal.</string>
+    <string name="shield_incoming_warning">Local shield note: flagged for %1$s</string>
 </resources>
