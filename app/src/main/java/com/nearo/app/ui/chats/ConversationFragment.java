@@ -54,6 +54,7 @@ public class ConversationFragment extends Fragment {
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
     private LocalSettingsStore settingsStore;
+    private AppContainer appContainer;
 
     @Nullable private String peerPubHex;
     @Nullable private byte[] peerPubBytes;
@@ -85,6 +86,7 @@ public class ConversationFragment extends Fragment {
         }
 
         AppContainer container = ((NearoApp) requireActivity().getApplication()).getContainer();
+        this.appContainer = container;
         this.settingsStore = container.getSettingsStore();
         viewModel = new ViewModelProvider(
                 requireActivity(),
@@ -230,15 +232,17 @@ public class ConversationFragment extends Fragment {
 
         boolean blocked = currentContact != null && currentContact.isBlocked();
         Map<String, LinkId> links = viewModel.getEstablishedLinks().getValue();
-        boolean connected = !blocked
-                && peerPubHex != null
-                && links != null
-                && links.containsKey(peerPubHex);
-
+        LinkId activeLink = (!blocked && peerPubHex != null && links != null)
+                ? links.get(peerPubHex)
+                : null;
         if (blocked || currentContact == null) {
             binding.conversationConnectionBanner.setText(R.string.chat_status_blocked);
-        } else if (connected) {
-            binding.conversationConnectionBanner.setText(R.string.chat_status_connected);
+        } else if (activeLink != null) {
+            boolean isLan = appContainer != null
+                    && appContainer.getEditionTransportHooks().isLanLink(activeLink);
+            binding.conversationConnectionBanner.setText(isLan
+                    ? R.string.chat_status_connected_lan
+                    : R.string.chat_status_connected);
         } else {
             binding.conversationConnectionBanner.setText(R.string.chat_status_disconnected);
         }

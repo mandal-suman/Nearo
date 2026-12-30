@@ -160,7 +160,8 @@
 
     <!-- Encrypted messaging & conversation UI (uiux.md §§10.7-10.8) -->
     <string name="action_open_chat">Message</string>
-    <string name="chat_status_connected">Connected nearby · End-to-end encrypted</string>
+    <string name="chat_status_connected">Connected nearby (BLE) · End-to-end encrypted</string>
+    <string name="chat_status_connected_lan">Connected on local LAN · End-to-end encrypted</string>
     <string name="chat_status_disconnected">Not connected nearby · Messages stay Pending until direct connection returns</string>
     <string name="chat_status_blocked">Contact blocked · Messaging disabled</string>
     <string name="chat_empty_title">No messages yet</string>
@@ -313,4 +314,11 @@
     <string name="rooms_create_body">Rooms expire automatically in 60 minutes, stay in memory only, and require your approval before anyone joins. No permanent identity is broadcast.</string>
     <string name="rooms_create_failed_empty">Enter a room name to continue.</string>
     <string name="rooms_create_failed_limit">Maximum active local rooms reached (4).</string>
+
+    <!-- Local LAN discovery (Nearo Connect edition only, ADR-0011 Stage A) -->
+    <string name="settings_lan_title">Local LAN discovery (Connect)</string>
+    <string name="settings_lan_subtitle_off">Off by default. Discover peers on the same Wi-Fi/LAN without internet servers.</string>
+    <string name="settings_lan_subtitle_on">Active on local LAN. Local network peers may observe presence and IP metadata.</string>
+    <string name="settings_lan_info_title">About local LAN mode</string>
+    <string name="settings_lan_info_body">LAN mode operates only in Nearo Connect (com.nearo.app.connect) with zero cloud servers or accounts. All messages stay end-to-end encrypted with Noise XX.\n\nLocal network peers may observe your presence and IP metadata. If Wi-Fi is off or client-isolated, Bluetooth Low Energy remains available.</string>
 </resources>

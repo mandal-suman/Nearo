@@ -26,6 +26,7 @@ public final class LocalSettingsStore {
     private static final String KEY_HIGHEST_VERIFIED_UPDATE_CODE = "highest_verified_update_code";
     private static final String KEY_SHIELD_ENABLED = "shield_enabled";
     private static final String KEY_SHIELD_PROFANITY_WARN = "shield_profanity_warn";
+    private static final String KEY_LAN_DISCOVERY_ENABLED = "lan_discovery_enabled";
 
     public static final int DEFAULT_SESSION_TIMEOUT_MIN = 10;
     public static final int THEME_SYSTEM = 0;
@@ -126,6 +127,14 @@ public final class LocalSettingsStore {
         return isShieldProfanityWarnEnabled()
                 ? ShieldPolicy.strictWithProfanityWarn()
                 : ShieldPolicy.defaultEnabled();
+    }
+
+    public boolean isLanDiscoveryEnabled() {
+        return prefs.getBoolean(KEY_LAN_DISCOVERY_ENABLED, false);
+    }
+
+    public void setLanDiscoveryEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_LAN_DISCOVERY_ENABLED, enabled).apply();
     }
 
     public static int toNightMode(int themeMode) {

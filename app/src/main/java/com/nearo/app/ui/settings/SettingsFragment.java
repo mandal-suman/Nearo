@@ -52,6 +52,7 @@ public class SettingsFragment extends Fragment {
     private boolean updatingSwitch = false;
     private boolean updatingShieldSwitch = false;
     private boolean updatingShieldProfanitySwitch = false;
+    private boolean updatingLanSwitch = false;
 
     private final ActivityResultLauncher<String[]> apkPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -156,6 +157,27 @@ public class SettingsFragment extends Fragment {
 
         binding.rowSessionTimeout.setOnClickListener(v -> showSessionTimeoutDialog());
         binding.rowBatteryGuidance.setOnClickListener(v -> showBatteryGuidanceDialog());
+        if (appContainer != null && appContainer.getEditionTransportHooks().isLanSupported()) {
+            boolean lanEnabled = appContainer.getSettingsStore().isLanDiscoveryEnabled();
+            binding.rowLanDiscovery.setVisibility(View.VISIBLE);
+            updatingLanSwitch = true;
+            binding.switchLanDiscovery.setChecked(lanEnabled);
+            updatingLanSwitch = false;
+            binding.settingsLanSummary.setText(lanEnabled
+                    ? R.string.settings_lan_subtitle_on
+                    : R.string.settings_lan_subtitle_off);
+            binding.rowLanDiscovery.setOnClickListener(v -> showLanInfoDialog());
+            binding.switchLanDiscovery.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!updatingLanSwitch && appContainer != null) {
+                    appContainer.setLanDiscoveryEnabled(isChecked);
+                    binding.settingsLanSummary.setText(isChecked
+                            ? R.string.settings_lan_subtitle_on
+                            : R.string.settings_lan_subtitle_off);
+                }
+            });
+        } else {
+            binding.rowLanDiscovery.setVisibility(View.GONE);
+        }
         binding.rowBlockedKeys.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.action_settings_to_connections));
         binding.rowDeviceSecurity.setOnClickListener(v -> showDeviceSecurityDialog());
@@ -325,6 +347,14 @@ public class SettingsFragment extends Fragment {
                     dialog.dismiss();
                 })
                 .setNegativeButton(R.string.action_cancel_request, null)
+                .show();
+    }
+
+    private void showLanInfoDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_lan_info_title)
+                .setMessage(R.string.settings_lan_info_body)
+                .setPositiveButton(R.string.action_close, null)
                 .show();
     }
 

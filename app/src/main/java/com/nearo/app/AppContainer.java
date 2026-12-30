@@ -28,6 +28,7 @@ import com.nearo.app.messaging.frame.ProtocolConstants;
 import com.nearo.app.messaging.outbox.OutboxManager;
 import com.nearo.app.messaging.outbox.RetryPolicy;
 import com.nearo.app.messaging.session.ConnectionSessionManager;
+import com.nearo.app.transport.EditionTransportHooks;
 import com.nearo.app.transport.LinkEvent;
 import com.nearo.app.transport.LinkId;
 import com.nearo.app.transport.PeerSighting;
@@ -60,6 +61,9 @@ public final class AppContainer {
     @NonNull private final RoomContactRepository contactRepository;
     @NonNull private final RoomChatRepository chatRepository;
     @NonNull private final BleTransport bleTransport;
+    @NonNull private final EditionTransportHooks editionTransportHooks;
+    @NonNull private final Transport transport;
+    @NonNull private final EphemeralIdGenerator ephemeralIdGenerator;
     @NonNull private final DiscoverySessionManager discoveryManager;
     @NonNull private final RoomManager roomManager;
     @NonNull private final ConnectionSessionManager sessionManager;
@@ -88,10 +92,13 @@ public final class AppContainer {
         this.chatRepository = new RoomChatRepository(profileRepository, contactRepository, executors);
 
         this.bleTransport = new BleTransport(application, executors.ble(), clock);
+        this.editionTransportHooks = new EditionTransportHooks(
+                application, clock, executors.msg());
+        this.transport = editionTransportHooks.wrapTransport(bleTransport);
         long timeoutMs = settingsStore.getSessionTimeoutMinutes() * 60_000L;
-        EphemeralIdGenerator ephemeralIdGenerator = new EphemeralIdGenerator.Secure();
+        this.ephemeralIdGenerator = new EphemeralIdGenerator.Secure();
         this.discoveryManager = new DiscoverySessionManager(
-                bleTransport,
+                transport,
                 executors.msg(),
                 clock,
                 ephemeralIdGenerator,
@@ -101,7 +108,7 @@ public final class AppContainer {
         this.roomManager = new RoomManager(clock, ephemeralIdGenerator);
 
         this.sessionManager = new ConnectionSessionManager(
-                bleTransport,
+                transport,
                 executors.msg(),
                 clock,
                 identityManager::populateLocalKeyPair,
@@ -133,7 +140,7 @@ public final class AppContainer {
         this.outboxManager.start();
 
         // Route discovery sightings/states to DiscoverySessionManager and links/frames to ConnectionSessionManager.
-        this.bleTransport.setListener(new Transport.Listener() {
+        this.transport.setListener(new Transport.Listener() {
             @Override
             public void onSighting(@NonNull PeerSighting sighting) {
                 discoveryManager.onSighting(sighting);
@@ -212,6 +219,22 @@ public final class AppContainer {
     }
 
     @NonNull
+    public EditionTransportHooks getEditionTransportHooks() {
+        return editionTransportHooks;
+    }
+
+    public void setLanDiscoveryEnabled(boolean enabled) {
+        settingsStore.setLanDiscoveryEnabled(enabled);
+        executors.msg().execute(() -> {
+            byte[] eph = discoveryManager.getCurrentEphemeralIdCopy();
+            if (eph == null) {
+                eph = ephemeralIdGenerator.nextId();
+            }
+            editionTransportHooks.setLanEnabled(enabled, eph);
+        });
+    }
+
+    @NonNull
     public DiscoverySessionManager getDiscoveryManager() {
         return discoveryManager;
     }
@@ -242,7 +265,10 @@ public final class AppContainer {
      */
     public void resetAllLocalData() {
         discoveryManager.stopSession();
-        executors.msg().execute(roomManager::clearAll);
+        executors.msg().execute(() -> {
+            roomManager.clearAll();
+            editionTransportHooks.setLanEnabled(false, new byte[0]);
+        });
         sessionManager.closeAllLinks();
         bleTransport.closeAllGatt();
         outboxManager.clear();
