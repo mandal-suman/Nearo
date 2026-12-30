@@ -93,6 +93,9 @@ public final class DiscoveryViewModel extends ViewModel {
 
     public void startCampusMode(int durationMinutes) {
         long durationMs = Math.max(1, durationMinutes) * 60_000L;
+        CampusModeProfile optimistic = CampusModeProfile.start(
+                clock.monotonicMillis(), durationMs, true);
+        campusModeLiveData.setValue(optimistic);
         discoveryManager.setSessionTimeoutMinutes(durationMinutes);
         executors.msg().execute(() -> {
             roomManager.startCampusMode(durationMs, true);
@@ -101,6 +104,7 @@ public final class DiscoveryViewModel extends ViewModel {
     }
 
     public void stopCampusMode() {
+        campusModeLiveData.setValue(CampusModeProfile.inactive());
         discoveryManager.setSessionTimeoutMinutes(settingsStore.getSessionTimeoutMinutes());
         executors.msg().execute(() -> {
             roomManager.stopCampusMode();
